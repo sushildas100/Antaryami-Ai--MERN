@@ -58,6 +58,7 @@
 .bottom-dock {
   position: relative;
   z-index: 3;
+  flex-shrink: 0;
   width: 100%;
   padding: 6px 20px max(14px, env(safe-area-inset-bottom));
   display: flex;
