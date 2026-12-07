@@ -10,12 +10,12 @@ const NewChatByGemini = (props) => {
   }, [props.gemini]);
 
   return (
-    <p
+    <div
       className="gemini-p"
       dangerouslySetInnerHTML={{
         __html: DOMPurify.sanitize(props?.gemini),
       }}
-    ></p>
+    ></div>
   );
 };
 

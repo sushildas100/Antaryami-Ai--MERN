@@ -1,11 +1,15 @@
 import styles from "./Header.module.css";
 import { useDispatch, useSelector } from "react-redux";
 import { uiAction } from "../../store/ui-gemini";
-import { themeIcon } from "../../asset";
 import { commonIcon } from "../../asset";
 import { useNavigate } from "react-router-dom";
 import { chatAction } from "../../store/chat";
 import { continueWithGoogleOauth } from "../../utils/getGoogleOauthUrl";
+import {
+  MenuIcon,
+  PlusIcon,
+  UserAvatarIcon,
+} from "../Ui/Icons";
 
 const Header = () => {
   const dispatch = useDispatch();
@@ -18,12 +22,6 @@ const Header = () => {
   const toggleSideBarHandler = () => {
     dispatch(uiAction.toggleSideBar());
   };
-
-  const toggleAadvanceGeminiHandler = () => {
-    dispatch(uiAction.toggleAdvanceShow());
-  };
-
-  const icon = themeIcon();
 
   const newChatHandler = () => {
     dispatch(chatAction.replaceChat({ chats: [] }));
@@ -41,47 +39,70 @@ const Header = () => {
   };
 
   return (
-    <div className={styles["header-main"]}>
+    <header className={styles["header-main"]}>
       <div className={styles["left-section"]}>
-        <div className={styles["menu-icon"]} onClick={toggleSideBarHandler}>
-          <img src={icon.menuIcon} alt="menu icon"></img>
-        </div>
-        <div className={styles["name"]} onClick={toggleAadvanceGeminiHandler}>
-          <p>Antaryami</p>
-          <img src={icon.dropIconSmall} alt="drop down button"></img>
-        </div>
+        <button
+          type="button"
+          className={styles["menu-icon"]}
+          onClick={toggleSideBarHandler}
+          aria-label="Toggle navigation menu"
+        >
+          <MenuIcon size={20} />
+        </button>
+
+        <button
+          type="button"
+          className={styles["name"]}
+          onClick={newChatHandler}
+          aria-label="Antaryami home"
+        >
+          <span>Antaryami</span>
+          <span className={styles["model-badge"]}>2.0</span>
+        </button>
       </div>
+
       <div className={styles["right-section"]}>
         {isNewChat ? (
-          <div
+          <button
+            type="button"
             onClick={newChatHandler}
-            className={`${styles["plus-icon"]} ${styles["new-plus-icon"]}`}
+            className={styles["plus-icon"]}
+            aria-label="Start new chat"
+            title="New chat"
           >
-            <img src={icon.plusIcon} alt="plus icon"></img>
-          </div>
+            <PlusIcon size={18} />
+          </button>
         ) : null}
 
         {isLogin ? (
-          <div
+          <button
+            type="button"
             onClick={userDetailsOpen}
             className={`${styles["user"]} ${
               isUserDetails ? styles["clicked-user"] : ""
             }`}
+            aria-label="Account menu"
           >
-            {userDetails?.profileImg.length > 0 ? (
-              <img src={userDetails?.profileImg} alt=""></img>
+            {userDetails?.profileImg && userDetails.profileImg.length > 0 ? (
+              <img src={userDetails.profileImg} alt={userDetails?.name || "User"} />
             ) : (
-              ""
+              <span className={styles["user-fallback"]}>
+                <UserAvatarIcon size={17} />
+              </span>
             )}
-          </div>
+          </button>
         ) : (
-          <div className={styles["login"]} onClick={loginHandler}>
-            <img src={commonIcon.googleLogo} alt="google logo"></img>
-            <p>Sign in</p>
-          </div>
+          <button
+            type="button"
+            className={styles["login"]}
+            onClick={loginHandler}
+          >
+            <img src={commonIcon.googleLogo} alt="Google" />
+            <span>Sign in</span>
+          </button>
         )}
       </div>
-    </div>
+    </header>
   );
 };
 

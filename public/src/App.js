@@ -9,24 +9,28 @@ import { getRecentChat } from "./store/chat-action";
 import UserDetails from "./components/UserDetails/UserDetails";
 import { refreshToken } from "./store/auth-action";
 import { loginHandler } from "./store/auth-action";
+import { autoDetectLocation } from "./store/user-action";
 import UserIntroPrompt from "./components/UserIntroPrompt/UserIntroPrompt";
+import FloatingBeep from "./components/Mascot/FloatingBeep";
+import ThemeGallery from "./components/ThemeGallery/ThemeGallery";
+import { applyThemeToDocument, getThemeById } from "./theme/antigemThemes";
 
 function App() {
   const dispatch = useDispatch();
   const settingsShow = useSelector((state) => state.ui.isSettingsShow);
-  const isAdvanceGeminiPrompt = useSelector((state) => state.ui.isAdvanceShow);
   const newChat = useSelector((state) => state.chat.newChat);
   const isDark = useSelector((state) => state.ui.isDark);
+  const themeMode = useSelector((state) => state.ui.themeMode);
+  const lightThemeId = useSelector((state) => state.ui.lightThemeId);
+  const darkThemeId = useSelector((state) => state.ui.darkThemeId);
   const isUserDetails = useSelector((state) => state.ui.isUserDetailsShow);
   const isLogin = useSelector((state) => state.auth.isLogin);
   const isIntroPrompt = useSelector((state) => state.ui.showIntroUserPrompt);
+  const isSidebarLong = useSelector((state) => state.ui.isSidebarLong);
 
   const settingHandler = () => {
     if (settingsShow === true) {
       dispatch(uiAction.toggleSettings());
-    }
-    if (isAdvanceGeminiPrompt === true) {
-      dispatch(uiAction.toggleAdvanceShow());
     }
 
     if (isUserDetails === true) {
@@ -35,10 +39,20 @@ function App() {
   };
 
   useEffect(() => {
-    const getLocalTheme = localStorage.getItem("theme");
-    const theme = getLocalTheme || "dark";
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [isDark]);
+    const activeId = isDark ? darkThemeId : lightThemeId;
+    const activeTheme = getThemeById(activeId, isDark);
+    applyThemeToDocument(activeTheme);
+  }, [isDark, darkThemeId, lightThemeId]);
+
+  useEffect(() => {
+    if (themeMode !== "SYSTEM" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const listener = (e) => {
+      dispatch(uiAction.syncSystemTheme({ isDark: e.matches }));
+    };
+    mq.addEventListener("change", listener);
+    return () => mq.removeEventListener("change", listener);
+  }, [themeMode, dispatch]);
 
   useEffect(() => {
     if (newChat === false) {
@@ -48,6 +62,7 @@ function App() {
 
   useEffect(() => {
     dispatch(loginHandler());
+    dispatch(autoDetectLocation());
   }, [dispatch]);
 
   useEffect(() => {
@@ -73,22 +88,26 @@ function App() {
     return () => clearInterval(refreshTokenHandler);
   }, [dispatch]);
 
+  const hasModalBackdrop = settingsShow || (isUserDetails && isLogin);
+
   return (
     <div className="App">
       <Sidebar />
+      {isSidebarLong && (
+        <div
+          className="sidebar-mobile-backdrop"
+          onClick={() => dispatch(uiAction.toggleSideBar())}
+        />
+      )}
       <ChatSection />
       <SettingSection />
       {isUserDetails && isLogin && <UserDetails />}
       {!isLogin && isIntroPrompt && <UserIntroPrompt />}
-      {settingsShow && (
+      {hasModalBackdrop && (
         <div onClick={settingHandler} className="bg-focus-dark"></div>
       )}
-      {isAdvanceGeminiPrompt && (
-        <div onClick={settingHandler} className="bg-focus-dark"></div>
-      )}
-      {isUserDetails && isLogin && (
-        <div onClick={settingHandler} className="bg-focus-dark"></div>
-      )}
+      <ThemeGallery />
+      <FloatingBeep />
     </div>
   );
 }

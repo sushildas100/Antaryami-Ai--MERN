@@ -1,8 +1,11 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+const savedLocation =
+  typeof window !== "undefined" ? localStorage.getItem("location") || "" : "";
+
 const userInitialState = {
   user: { name: "User", email: "", profileImg: "" },
-  location: "",
+  location: savedLocation,
 };
 
 const userSclice = createSlice({

@@ -16,12 +16,12 @@ const ReplyByGemini = (props) => {
   }, [props?.gemini, currentIndex]);
 
   return (
-    <p
+    <div
       className="gemini-p"
       dangerouslySetInnerHTML={{
         __html: DOMPurify.sanitize(props?.gemini?.slice(0, currentIndex)),
       }}
-    ></p>
+    ></div>
   );
 };
 

@@ -1,0 +1,255 @@
+.beep-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 28;
+  overflow: hidden;
+}
+
+.beep-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.beep-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.beep-hitbox {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.beep-hitbox:active {
+  cursor: grabbing;
+}
+
+.speech-bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 220px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background-color: #ffffff;
+  border: 1.5px solid #2e2a6b;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+  z-index: 30;
+  animation: popInBubble 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.speech-bubble span {
+  display: block;
+  color: #1b1840;
+  font-size: 12.5px;
+  line-height: 16.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pet-dock {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  z-index: 32;
+  animation: popInBubble 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glance-card {
+  width: 276px;
+  padding: 10px 12px 9px;
+  border-radius: 18px;
+  background-color: #ffffff;
+  border: 1.5px solid #2e2a6b;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.glance-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.glance-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1b1840;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.glance-agent {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #5e5a80;
+  flex-shrink: 0;
+}
+
+.glance-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1b1840;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-working {
+  background-color: #5b6cf0;
+  box-shadow: 0 0 0 3px rgba(91, 108, 240, 0.22);
+}
+
+.dot-failed {
+  background-color: #d9443b;
+}
+
+.dot-ready {
+  background-color: #2ead64;
+}
+
+.glance-preview {
+  font-size: 11.5px;
+  line-height: 15.5px;
+  color: #5e5a80;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.glance-divider {
+  height: 1px;
+  width: 100%;
+  background-color: #e6e4f2;
+  margin: 3px 0 2px;
+}
+
+.glance-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.glance-pill {
+  border: none;
+  background-color: #f2f1fa;
+  color: #2e2a6b;
+  padding: 5px 8px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.glance-pill:hover {
+  background-color: #e4e1f7;
+}
+
+.glance-pill:active {
+  transform: scale(0.96);
+}
+
+.pet-menu {
+  padding: 5px;
+  border-radius: 18px;
+  background-color: #ffffff;
+  border: 1.5px solid #2e2a6b;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.menu-row {
+  display: flex;
+  gap: 3px;
+}
+
+.menu-chip {
+  width: 74px;
+  height: 50px;
+  border-radius: 13px;
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+
+.menu-chip:hover {
+  background-color: rgba(99, 102, 241, 0.11);
+}
+
+.menu-chip:active {
+  transform: scale(0.95);
+}
+
+.chip-emoji {
+  font-size: 16px;
+  line-height: 18px;
+}
+
+.chip-label {
+  color: #1b1840;
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 600;
+}
+
+@keyframes popInBubble {
+  from {
+    opacity: 0;
+    scale: 0.72;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}

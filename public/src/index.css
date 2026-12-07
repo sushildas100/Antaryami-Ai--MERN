@@ -8,224 +8,241 @@
 }
 
 :root {
-  --bard-color-brand-text-gradient-stop-1: #4285f4;
-  --bard-color-brand-text-gradient-stop-1-rgb: rgb(66, 133, 244);
-  --bard-color-brand-text-gradient-stop-2: #9b72cb;
-  --bard-color-brand-text-gradient-stop-2-rgb: rgb(155, 114, 203);
-  --bard-color-brand-text-gradient-stop-3: #d96570;
-  --bard-color-brand-text-gradient-stop-3-rgb: rgb(217, 101, 112);
-  --bard-color-surface: #131314;
+  --bard-color-brand-text-gradient-stop-1: #6366f1;
+  --bard-color-brand-text-gradient-stop-1-rgb: rgb(99, 102, 241);
+  --bard-color-brand-text-gradient-stop-2: #a855f7;
+  --bard-color-brand-text-gradient-stop-2-rgb: rgb(168, 85, 247);
+  --bard-color-brand-text-gradient-stop-3: #38bdf8;
+  --bard-color-brand-text-gradient-stop-3-rgb: rgb(56, 189, 248);
+  --bard-color-surface: #09090b;
+  --accent-primary: #6366f1;
+  --accent-secondary: #a855f7;
+  --accent-cyan: #38bdf8;
+  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 52%, #38bdf8 100%);
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Roboto", "Oxygen", "Ubuntu", "Cantarell", sans-serif;
+  --font-mono: "JetBrains Mono", source-code-pro, Menlo, Monaco, Consolas,
+    "Courier New", monospace;
 }
 
 [data-theme="dark"] {
-  --chat-section-bg: #131314;
+  --chat-section-bg: #09090b;
+  --ambient-glow-1: rgba(99, 102, 241, 0.14);
+  --ambient-glow-2: rgba(168, 85, 247, 0.11);
+  --ambient-glow-3: rgba(56, 189, 248, 0.08);
+  --glass-bg: rgba(20, 20, 25, 0.72);
+  --glass-bg-elevated: rgba(24, 24, 31, 0.88);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --user-bubble-bg: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(168, 85, 247, 0.18));
+  --user-bubble-border: rgba(129, 140, 248, 0.28);
 
-  --logo-font-color: #caccce;
-  --header-plus-bg: #282a2c;
-  --header-login-border: rgba(0, 0, 0, 0.616);
-  --header-login-hover-bg: #333537;
-  --header-user-icon-bg: #1c1c1f;
-  --header-user-icon-clicked-bg: #252628;
+  --logo-font-color: #f4f4f5;
+  --header-plus-bg: rgba(255, 255, 255, 0.07);
+  --header-login-border: rgba(255, 255, 255, 0.12);
+  --header-login-hover-bg: rgba(255, 255, 255, 0.12);
+  --header-user-icon-bg: rgba(255, 255, 255, 0.08);
+  --header-user-icon-clicked-bg: rgba(255, 255, 255, 0.14);
 
-  --userprompt-text-span-color: #d96570;
+  --userprompt-text-span-color: #a78bfa;
 
-  --new-chat-h2-color: #444746;
+  --new-chat-h2-color: #71717a;
 
-  --prompt-bg: #1e1f20;
-  --prompt-bg-hover: #333537;
-  --prompt-bg-selected: #3b4456;
-  --prompt-font-color: rgb(227, 227, 227);
-  --prompt-icon-bg: #131314;
+  --prompt-bg: rgba(255, 255, 255, 0.035);
+  --prompt-bg-hover: rgba(255, 255, 255, 0.07);
+  --prompt-bg-selected: rgba(99, 102, 241, 0.18);
+  --prompt-font-color: #e4e4e7;
+  --prompt-icon-bg: rgba(255, 255, 255, 0.06);
 
-  --input-font-color: rgb(255, 255, 255);
-  --input-bg: #282a2c;
-  --input-focus-bg: #1e1f20;
-  --input-placeholder-font-color: #bdc1c6;
+  --input-font-color: #f4f4f5;
+  --input-bg: rgba(24, 24, 29, 0.85);
+  --input-focus-bg: rgba(28, 28, 35, 0.96);
+  --input-placeholder-font-color: #71717a;
 
-  --warning-text-color: #c4c7c5;
+  --warning-text-color: #71717a;
 
-  --advance-gimini-gb: #282a2c;
-  --advance-gimini-box-shadow: 0px 0px 10px 10px rgba(0, 0, 0, 0.096);
-  --advance-gimini-h4-color: #ffffff;
-  --gemini-p-color: #e3e3e3;
-  --gemini-advance-p-color: #a0a0a0;
-  --advance-button-bg: #1b1b1b;
-  --advance-button-font-color: white;
-  --advance-button-hover-bg: #131313;
+  --advance-gimini-gb: rgba(22, 22, 28, 0.94);
+  --advance-gimini-box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.65);
+  --advance-gimini-h4-color: #a1a1aa;
+  --gemini-p-color: #f4f4f5;
+  --gemini-advance-p-color: #a1a1aa;
+  --advance-button-bg: rgba(255, 255, 255, 0.08);
+  --advance-button-font-color: #ffffff;
+  --advance-button-hover-bg: rgba(255, 255, 255, 0.14);
 
-  --sidebar-bg-color: #1e1f20;
-  --menuicon-hover-bg: #393b3d;
-  --newchat-bg: #282a2c;
-  --new-chat-hover-bg: #393b3d;
-  --new-chat-new-bg: #1a1a1c;
-  --new-chat-new-opacity: 0.4;
-  --icon-p-color: rgb(227, 227, 227);
-  --plus-icon-before-font-color: white;
-  --plus-icon-before-bg-color: #3c4043;
-  --recent-chat-font-color: #c2e7ff;
-  --recent-active-chat-bg: #004a77;
-  --show-more-font-color: #c4c7c5;
-  --three-dot-hover-bg: rgba(0, 0, 0, 0.342);
-  --recent-chat-hover-bg: #282a2c;
-  --recent-chat-active-bg: #043d61;
-  --help-before-font-color: white;
-  --help-before-bg: #3c4043;
-  --help-hover-bg: #303131;
-  --upgrade-gimini-settings-bg: #47494a;
-  --upgrade-gimini-p: #ffffff;
-  --location-font-color: #a8c7fa;
-  --location-name-color: #ffffff;
-  --dot-color: #8e918f;
+  --sidebar-bg-color: #0e0e12;
+  --menuicon-hover-bg: rgba(255, 255, 255, 0.08);
+  --newchat-bg: rgba(255, 255, 255, 0.06);
+  --new-chat-hover-bg: rgba(255, 255, 255, 0.11);
+  --new-chat-new-bg: rgba(255, 255, 255, 0.03);
+  --new-chat-new-opacity: 0.45;
+  --icon-p-color: #e4e4e7;
+  --plus-icon-before-font-color: #f4f4f5;
+  --plus-icon-before-bg-color: #27272a;
+  --recent-chat-font-color: #e4e4e7;
+  --recent-active-chat-bg: rgba(99, 102, 241, 0.18);
+  --show-more-font-color: #a1a1aa;
+  --three-dot-hover-bg: rgba(255, 255, 255, 0.08);
+  --recent-chat-hover-bg: rgba(255, 255, 255, 0.05);
+  --recent-chat-active-bg: rgba(99, 102, 241, 0.24);
+  --help-before-font-color: #f4f4f5;
+  --help-before-bg: #27272a;
+  --help-hover-bg: rgba(255, 255, 255, 0.06);
+  --upgrade-gimini-settings-bg: rgba(255, 255, 255, 0.045);
+  --upgrade-gimini-p: #e4e4e7;
+  --location-font-color: #a1a1aa;
+  --location-name-color: #f4f4f5;
+  --dot-color: #10b981;
 
-  --setting-main-bg: #424242;
-  --setting-main-box-shadow: 0px 0px 40px 15px rgb(0 0 0 / 25%);
-  --settings-h4-color: rgb(255, 255, 255);
-  --settings-option-hover-bg: #515151;
-  --settings-p-color: rgb(255, 255, 255);
+  --setting-main-bg: rgba(22, 22, 28, 0.94);
+  --setting-main-box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.72);
+  --settings-h4-color: #f4f4f5;
+  --settings-option-hover-bg: rgba(255, 255, 255, 0.06);
+  --settings-p-color: #e4e4e7;
 
-  --bg-focus-pc: rgba(0, 0, 0, 0.082);
-  --bg-focus-mobile: rgba(0, 0, 0, 0.274);
+  --bg-focus-pc: rgba(0, 0, 0, 0.45);
+  --bg-focus-mobile: rgba(0, 0, 0, 0.6);
 
-  --chat-font-color: #e3e3e3;
+  --chat-font-color: #e4e4e7;
 
-  --code-bg: #1e1f20;
-  --code-text-color: #d8d6d6;
-  --code-type-color: #22d3eb;
-  --code-title-color: #18cea0;
-  --code-code-color: #f52358e8;
-  --code-keyword: #d1ad48;
-  --code-tag: #ffffffc7;
-  --code-name: #cb63b7;
-  --code-attr: #cd4545;
+  --code-bg: #111116;
+  --code-border: rgba(255, 255, 255, 0.09);
+  --code-text-color: #e4e4e7;
+  --code-type-color: #38bdf8;
+  --code-title-color: #34d399;
+  --code-code-color: #fb7185;
+  --code-keyword: #c084fc;
+  --code-tag: #e4e4e7;
+  --code-name: #f472b6;
+  --code-attr: #fca5a5;
 
-  --user-details-bg: #282a2c;
-  --user-details-font-color: #dbdbdb;
-  --signout-bg: #1b1b1b;
-  --signout-hover-bg: #37393b;
-  --cross-hover-bg: #37393b;
-  --user-details-box-shadow: 0px 0px 10px 2px #03030360;
-  --user-details-provacy-hover-bg: #37393b;
+  --user-details-bg: rgba(22, 22, 28, 0.95);
+  --user-details-font-color: #f4f4f5;
+  --signout-bg: rgba(255, 255, 255, 0.06);
+  --signout-hover-bg: rgba(239, 68, 68, 0.16);
+  --cross-hover-bg: rgba(255, 255, 255, 0.08);
+  --user-details-box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.72);
+  --user-details-provacy-hover-bg: rgba(255, 255, 255, 0.07);
 }
 
 [data-theme="light"] {
-  --chat-section-bg: #ffffff;
+  --chat-section-bg: #f8fafc;
+  --ambient-glow-1: rgba(99, 102, 241, 0.09);
+  --ambient-glow-2: rgba(168, 85, 247, 0.07);
+  --ambient-glow-3: rgba(56, 189, 248, 0.07);
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.94);
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.15);
+  --user-bubble-bg: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(168, 85, 247, 0.09));
+  --user-bubble-border: rgba(99, 102, 241, 0.22);
 
-  --userprompt-text-span-color: #9c72cb;
+  --userprompt-text-span-color: #7c3aed;
 
-  --logo-font-color: #5f6368;
-  --header-plus-bg: #e9eef6;
-  --header-login-border: rgba(51, 219, 248, 0.096);
-  --header-login-hover-bg: #dde3ea;
-  --header-user-icon-bg: #d4d4d4;
-  --header-user-icon-clicked-bg: rgb(191, 196, 201);
+  --logo-font-color: #0f172a;
+  --header-plus-bg: rgba(15, 23, 42, 0.06);
+  --header-login-border: rgba(15, 23, 42, 0.12);
+  --header-login-hover-bg: rgba(15, 23, 42, 0.06);
+  --header-user-icon-bg: rgba(15, 23, 42, 0.06);
+  --header-user-icon-clicked-bg: rgba(15, 23, 42, 0.12);
 
-  --new-chat-h2-color: #c4c7c5;
+  --new-chat-h2-color: #94a3b8;
 
-  --prompt-bg: #f0f4f9;
-  --prompt-bg-hover: #dde3ea;
-  --prompt-bg-selected: #d3e3fd;
-  --prompt-font-color: #1f1f1f;
-  --prompt-icon-bg: #ffffff;
+  --prompt-bg: rgba(255, 255, 255, 0.85);
+  --prompt-bg-hover: #ffffff;
+  --prompt-bg-selected: rgba(99, 102, 241, 0.12);
+  --prompt-font-color: #1e293b;
+  --prompt-icon-bg: #f1f5f9;
 
-  --input-font-color: 1f1f1f;
-  --input-bg: #f0f4f9;
-  --input-focus-bg: #e9eef6;
-  --input-placeholder-font-color: #5f6368;
+  --input-font-color: #0f172a;
+  --input-bg: rgba(255, 255, 255, 0.92);
+  --input-focus-bg: #ffffff;
+  --input-placeholder-font-color: #94a3b8;
 
-  --warning-text-color: #444746;
+  --warning-text-color: #64748b;
 
-  --advance-gimini-gb: #e9eef6;
-  --advance-gimini-box-shadow: 0px 0px 10px 10px rgba(0, 0, 0, 0.096);
-  --advance-gimini-h4-color: #000000;
-  --gemini-p-color: #2f3030;
-  --gemini-advance-p-color: #9c9fa4;
-  --advance-button-bg: #f8fafd;
-  --advance-button-font-color: #000000;
-  --advance-button-hover-bg: #eef0f3;
+  --advance-gimini-gb: rgba(255, 255, 255, 0.96);
+  --advance-gimini-box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.18);
+  --advance-gimini-h4-color: #64748b;
+  --gemini-p-color: #0f172a;
+  --gemini-advance-p-color: #64748b;
+  --advance-button-bg: #f1f5f9;
+  --advance-button-font-color: #0f172a;
+  --advance-button-hover-bg: #e2e8f0;
 
-  --sidebar-bg-color: #f0f4f9;
-  --menuicon-hover-bg: #e9edf2;
-  --newchat-bg: #d4dae1;
-  --new-chat-hover-bg: #cad0d8;
-  --new-chat-new-bg: #e5eaf1;
-  --new-chat-new-opacity: 0.35;
-  --icon-p-color: #1f1f1f;
-  --plus-icon-before-font-color: white;
-  --plus-icon-before-bg-color: #3c4043;
-  --recent-chat-font-color: #1f1f1f;
-  --recent-active-chat-bg: #d3e3fd;
-  --show-more-font-color: #444746;
+  --sidebar-bg-color: #f1f5f9;
+  --menuicon-hover-bg: rgba(15, 23, 42, 0.07);
+  --newchat-bg: #ffffff;
+  --new-chat-hover-bg: #e2e8f0;
+  --new-chat-new-bg: rgba(255, 255, 255, 0.55);
+  --new-chat-new-opacity: 0.45;
+  --icon-p-color: #1e293b;
+  --plus-icon-before-font-color: #f8fafc;
+  --plus-icon-before-bg-color: #0f172a;
+  --recent-chat-font-color: #1e293b;
+  --recent-active-chat-bg: rgba(99, 102, 241, 0.12);
+  --show-more-font-color: #475569;
   --three-dot-hover-bg: #ffffff;
-  --recent-chat-hover-bg: #e9eef6;
-  --recent-chat-active-bg: #c4d7f7;
-  --help-before-font-color: white;
-  --help-before-bg: #3c4043;
-  --help-hover-bg: #e7eaef;
-  --upgrade-gimini-settings-bg: #d4dae1;
-  --upgrade-gimini-p: #000015;
-  --location-font-color: #0b97e2;
-  --location-name-color: #1f1f1f;
-  --dot-color: #747775;
+  --recent-chat-hover-bg: rgba(15, 23, 42, 0.05);
+  --recent-chat-active-bg: rgba(99, 102, 241, 0.18);
+  --help-before-font-color: #f8fafc;
+  --help-before-bg: #0f172a;
+  --help-hover-bg: rgba(15, 23, 42, 0.06);
+  --upgrade-gimini-settings-bg: rgba(255, 255, 255, 0.85);
+  --upgrade-gimini-p: #334155;
+  --location-font-color: #64748b;
+  --location-name-color: #0f172a;
+  --dot-color: #10b981;
 
-  --setting-main-bg: #ffffff;
-  --setting-main-box-shadow: 0px 0px 40px 15px rgb(0 0 0 / 25%);
-  --settings-h4-color: #000000;
-  --settings-option-hover-bg: #f5f5f5;
-  --settings-p-color: #1f1f1f;
+  --setting-main-bg: rgba(255, 255, 255, 0.96);
+  --setting-main-box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.18);
+  --settings-h4-color: #0f172a;
+  --settings-option-hover-bg: rgba(15, 23, 42, 0.05);
+  --settings-p-color: #1e293b;
 
-  --bg-focus-pc: rgba(0, 0, 0, 0.062);
-  --bg-focus-mobile: rgba(0, 0, 0, 0.068);
+  --bg-focus-pc: rgba(15, 23, 42, 0.2);
+  --bg-focus-mobile: rgba(15, 23, 42, 0.35);
 
-  --chat-font-color: #1f1f1f;
+  --chat-font-color: #1e293b;
 
-  --code-bg: #f0f4f9;
-  --code-text-color: #333030;
-  --code-type-color: #095ba8;
-  --code-title-color: #089270;
-  --code-code-color: #d60b3ee8;
-  --code-keyword: #730ad6e0;
-  --code-tag: #444141ef;
-  --code-name: #cb63b7;
-  --code-attr: #d43b3b;
+  --code-bg: #f1f5f9;
+  --code-border: rgba(15, 23, 42, 0.09);
+  --code-text-color: #1e293b;
+  --code-type-color: #0284c7;
+  --code-title-color: #059669;
+  --code-code-color: #e11d48;
+  --code-keyword: #7c3aed;
+  --code-tag: #334155;
+  --code-name: #db2777;
+  --code-attr: #dc2626;
 
-  --user-details-bg: #e9eef6;
-  --user-details-font-color: #302f2f;
-  --signout-bg: #f8fafd;
-  --signout-hover-bg: #dce1e8;
-  --cross-hover-bg: #dce1e8;
-  --user-details-box-shadow: 0px 0px 8px 4px #c8c8c8a1;
-  --user-details-provacy-hover-bg: #dce1e8;
+  --user-details-bg: rgba(255, 255, 255, 0.96);
+  --user-details-font-color: #0f172a;
+  --signout-bg: #f1f5f9;
+  --signout-hover-bg: rgba(239, 68, 68, 0.12);
+  --cross-hover-bg: rgba(15, 23, 42, 0.07);
+  --user-details-box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.18);
+  --user-details-provacy-hover-bg: rgba(15, 23, 42, 0.06);
 }
 
-html {
-  height: 100dvb;
-}
-
+html,
 body {
+  height: 100%;
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-    "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-    sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  min-height: 100dvh;
-  background-color: #131314;
-  overflow-y: auto;
+  background-color: var(--chat-section-bg);
+  color: var(--chat-font-color);
+  overflow: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-body::-webkit-scrollbar {
-  width: 0px;
+#root {
+  height: 100%;
 }
 
-body::-webkit-scrollbar-thumb {
-  background-color: transparent;
-}
-
-body::-webkit-scrollbar-track {
-  background-color: transparent;
-}
-
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
-    monospace;
+code,
+pre {
+  font-family: var(--font-mono);
 }

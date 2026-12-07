@@ -1,61 +1,69 @@
 .h1-bold {
   font-size: 16px;
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--logo-font-color);
 }
 
 .list {
-  font-size: 6px;
-  margin-right: 5px;
+  font-size: 7px;
+  margin-right: 7px;
+  color: var(--userprompt-text-span-color);
+  vertical-align: middle;
 }
 
 .gemini-p {
   width: 100%;
+  font-size: 15.5px;
+  line-height: 27px;
+  font-weight: 400;
+  color: var(--chat-font-color);
+  text-align: left;
 }
 
 .email-div {
   background-color: var(--code-bg);
-  max-width: 600px;
+  border: 1px solid var(--code-border);
+  max-width: 100%;
   width: 100%;
-  border-radius: 12px;
+  border-radius: 14px;
   overflow: auto;
-}
-
-.email-div {
-  padding: 20px 20px 20px 20px;
+  padding: 18px 20px;
+  margin: 10px 0;
 }
 
 pre {
   background: var(--code-bg) !important;
-  color: #c4c4c4 !important;
-  border-radius: 12px !important;
-  padding: 5px 5px;
+  color: var(--code-text-color) !important;
+  border: 1px solid var(--code-border) !important;
+  border-radius: 14px !important;
+  padding: 6px !important;
   overflow: auto !important;
-  width: 95%;
-  position: relative;
-  top: -28px;
+  width: 100%;
+  margin: 12px 0;
 }
 
-code::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+code::-webkit-scrollbar,
+pre::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
 
-code::-webkit-scrollbar-track {
+code::-webkit-scrollbar-track,
+pre::-webkit-scrollbar-track {
   background-color: transparent;
 }
 
-code::-webkit-scrollbar-thumb {
-  background-color: #80868b;
-  border-radius: 6px;
-}
-
-code::-webkit-scrollbar-thumb:hover {
-  background-color: #60666a;
+code::-webkit-scrollbar-thumb,
+pre::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 999px;
 }
 
 .hljs {
   background-color: transparent !important;
   color: var(--code-text-color) !important;
+  font-size: 13.5px !important;
+  line-height: 1.65 !important;
 }
 
 .hljs-type {
@@ -76,7 +84,7 @@ code::-webkit-scrollbar-thumb:hover {
 .hljs-section,
 .hljs-title {
   color: var(--code-title-color) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
 }
 
 .hljs-addition,
@@ -84,7 +92,7 @@ code::-webkit-scrollbar-thumb:hover {
 .hljs-bullet,
 .hljs-code {
   color: var(--code-code-color) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
 }
 
 .hljs-attribute,
@@ -93,7 +101,7 @@ code::-webkit-scrollbar-thumb:hover {
 .hljs-meta .hljs-keyword,
 .hljs-name,
 .hljs-selector-tag {
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   color: var(--code-keyword) !important;
 }
 
@@ -103,7 +111,7 @@ code::-webkit-scrollbar-thumb:hover {
 }
 
 .hljs-name {
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   color: var(--code-name) !important;
 }
 
@@ -112,19 +120,6 @@ code::-webkit-scrollbar-thumb:hover {
 }
 
 pre code.hljs {
-  padding: 10px 15px !important;
-}
-
-@media (max-width: 930px) {
-  pre {
-    width: 98%;
-    top: -28px;
-  }
-}
-
-@media (max-width: 750px) {
-  pre {
-    width: 100%;
-    top: -28px;
-  }
+  padding: 14px 16px !important;
+  display: block;
 }

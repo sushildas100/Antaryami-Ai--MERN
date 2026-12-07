@@ -1,126 +1,159 @@
 .user-main {
-  position: absolute;
+  position: fixed;
   background-color: var(--user-details-bg);
-  width: 350px;
-  height: 330px;
-  z-index: 6;
+  border: 1px solid var(--border-strong);
+  width: 340px;
+  z-index: 25;
   border-radius: 24px;
-  top: 80px;
+  top: 72px;
   right: 20px;
   display: flex;
-  flex-flow: nowrap column;
+  flex-direction: column;
   align-items: center;
-  padding: 15px;
+  padding: 22px 20px 18px;
+  gap: 18px;
   color: var(--user-details-font-color);
   box-shadow: var(--user-details-box-shadow);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   user-select: none;
   -webkit-user-select: none;
+  animation: cardPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes cardPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .user-main a {
   text-decoration: none;
-  color: var(--user-details-font-color);
+  color: var(--show-more-font-color);
 }
 
 .user-data {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
-.userIcon {
-  width: 80px;
-  height: 80px;
+.email {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--show-more-font-color);
+  max-width: 80%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avatar-ring {
+  margin-top: 16px;
+  margin-bottom: 10px;
+  padding: 3px;
   border-radius: 50%;
-  margin-top: 18px;
-  margin-bottom: 5px;
+  background: var(--accent-gradient);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.userIcon,
+.avatar-fallback {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--chat-section-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .name {
-  font-weight: 500;
-  font-size: 1.4rem;
+  font-weight: 600;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
 }
 
 .signout {
-  margin-top: 20px;
+  margin-top: 18px;
   width: 100%;
   display: flex;
-  flex-flow: nowrap row;
   gap: 10px;
   align-items: center;
-  background-color: var(--signout-bg);
-  padding: 12px 20px;
-  border-radius: 24px;
-  font-size: 1.1rem;
-  font-weight: 500;
-  cursor: pointer;
-  align-items: center;
   justify-content: center;
+  background-color: var(--signout-bg);
+  border: 1px solid var(--border-subtle);
+  color: var(--user-details-font-color);
+  padding: 11px 18px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .signout:hover {
   background-color: var(--signout-hover-bg);
-}
-
-.signout img {
-  width: 25px;
-  height: 25px;
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #f87171;
 }
 
 .privacy {
   display: flex;
-  flex-flow: nowrap row;
-  gap: 6px;
-  position: absolute;
-  bottom: 10px;
-  font-size: 13px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
   font-weight: 500;
+  color: var(--show-more-font-color);
 }
 
 .privacy a {
-  padding: 5px 5px;
-  border-radius: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 .privacy a:hover {
   background-color: var(--user-details-provacy-hover-bg);
+  color: var(--user-details-font-color);
 }
 
 .cross {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 14px;
+  right: 14px;
   cursor: pointer;
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 35px;
-  height: 35px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--show-more-font-color);
+  transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 .cross:hover {
   background-color: var(--cross-hover-bg);
+  color: var(--user-details-font-color);
 }
 
-.cross img {
-  width: 28px;
-  height: 28px;
-}
-
-@media (max-width: 400px) {
+@media (max-width: 440px) {
   .user-main {
-    width: 100%;
-    height: 100%;
-    top: 0;
-    right: 0;
-    border-radius: 0px;
-    padding: 20px 15px;
-  }
-
-  .cross {
-    top: 15px;
-  }
-
-  .privacy {
-    bottom: 20px;
+    width: calc(100% - 24px);
+    left: 12px;
+    right: 12px;
   }
 }

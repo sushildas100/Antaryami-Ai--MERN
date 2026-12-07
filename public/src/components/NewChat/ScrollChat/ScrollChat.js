@@ -1,5 +1,4 @@
 import styles from "./ScrollChat.module.css";
-import { commonIcon } from "../../../asset";
 import { useSelector, useDispatch } from "react-redux";
 import React, { useRef, useEffect, Fragment } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -7,6 +6,7 @@ import { getChat } from "../../../store/chat-action";
 import ReplyByGemini from "./ReplyByGemini";
 import NewChatByGemini from "./NewChatGemini";
 import CopyBtn from "../../Ui/CopyBtn";
+import { SparkleIcon, UserAvatarIcon } from "../../Ui/Icons";
 import "./ScrollChatModule.css";
 
 const ScrollChat = () => {
@@ -16,22 +16,28 @@ const ScrollChat = () => {
   const chatRef = useRef(null);
   const chat = useSelector((state) => state.chat.chats);
   const chatHistoryId = useSelector((state) => state.chat.chatHistoryId);
+  const userDetails = useSelector((state) => state.user.user);
   const realTimeResponse = localStorage.getItem("realtime") || "no";
 
-  console.log(historyId);
-
   useEffect(() => {
+    if (chat.some((c) => c?.error)) {
+      navigate("/");
+      return;
+    }
+
     if (chat.length === 0 && !historyId) {
       navigate("/");
     } else if (historyId && historyId !== chatHistoryId) {
       dispatch(getChat(historyId));
-    } else {
+    } else if (chatHistoryId) {
       navigate(`/app/${chatHistoryId}`);
     }
   }, [dispatch, historyId, chatHistoryId, navigate, chat]);
 
   useEffect(() => {
-    chatRef.current.scrollTop = chatRef.current.scrollHeight;
+    if (chatRef.current) {
+      chatRef.current.scrollTop = chatRef.current.scrollHeight;
+    }
   }, [chat]);
 
   const loadText = (text) => {
@@ -52,45 +58,67 @@ const ScrollChat = () => {
 
   const lastElemetId = chat[chat.length - 1]?.id;
 
-  const chatSection = chat.map((c, index) => (
+  const chatSection = chat.map((c) => (
     <Fragment key={c?.id}>
-      {!c.error ? (
-        <div
-          className={`${styles["single-chat"]} ${
-            index === chat.length - 1 ? styles["last-single-chat"] : ""
-          }`}
-        >
-          <div className={styles["user"]}>
-            <img src={commonIcon.avatarIcon} alt="avater icon"></img>
-            <p>{c.user}</p>
+      {!c.error && (
+        <div className={styles["single-chat"]}>
+          <div className={styles["user-row"]}>
+            <div className={styles["user"]}>
+              <p>{c.user}</p>
+            </div>
+            <div className={styles["user-avatar"]}>
+              {userDetails?.profileImg && userDetails.profileImg.length > 0 ? (
+                <img src={userDetails.profileImg} alt="User" />
+              ) : (
+                <UserAvatarIcon size={16} />
+              )}
+            </div>
           </div>
+
           <div className={styles["gemini"]}>
-            {c?.isLoader === "yes" && (
-              <img src={commonIcon.geminiLaoder} alt="avater icon"></img>
-            )}
-            {c?.isLoader === "no" && (
-              <img src={commonIcon.chatGeminiIcon} alt="avater icon"></img>
-            )}
-            {c?.newChat &&
-            !c?.gemini.includes("```") &&
-            lastElemetId === c?.id &&
-            realTimeResponse === "no" ? (
-              <ReplyByGemini gemini={loadText(c?.gemini)} />
-            ) : (
-              <NewChatByGemini gemini={loadText(c?.gemini)} />
-            )}
+            <div
+              className={`${styles["ai-avatar"]} ${
+                c?.isLoader === "yes" ? styles["ai-avatar-loading"] : ""
+              }`}
+            >
+              <SparkleIcon size={18} />
+            </div>
+
+            <div className={styles["ai-body"]}>
+              {c?.isLoader === "yes" && !c?.gemini ? (
+                <div className={styles["thinking-skeleton"]}>
+                  <span className={styles["thinking-label"]}>
+                    Antaryami is thinking...
+                  </span>
+                  <div className={styles["shimmer-line"]} />
+                  <div
+                    className={`${styles["shimmer-line"]} ${styles["shimmer-short"]}`}
+                  />
+                </div>
+              ) : c?.newChat &&
+                !c?.gemini.includes("```") &&
+                lastElemetId === c?.id &&
+                realTimeResponse === "no" ? (
+                <ReplyByGemini gemini={loadText(c?.gemini)} />
+              ) : (
+                <NewChatByGemini gemini={loadText(c?.gemini)} />
+              )}
+
+              {c?.gemini?.length > 0 && (
+                <div className={styles["ai-actions"]}>
+                  <CopyBtn data={c?.gemini} />
+                </div>
+              )}
+            </div>
           </div>
-          {c?.gemini?.length > 0 && <CopyBtn data={c?.gemini} />}
         </div>
-      ) : (
-        navigate("/")
       )}
     </Fragment>
   ));
 
   return (
     <div className={styles["scroll-chat-main"]} ref={chatRef}>
-      {chatSection}
+      <div className={styles["chat-thread"]}>{chatSection}</div>
     </div>
   );
 };

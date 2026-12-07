@@ -1,139 +1,145 @@
 .advance-main {
   position: absolute;
-  left: 10px;
-  top: 60px;
-  width: 240px;
-  height: 120px;
+  left: 20px;
+  top: 68px;
+  width: 288px;
+  padding: 10px;
   background-color: var(--advance-gimini-gb);
-  border: 0px;
-  border-radius: 8px;
-  flex-flow: column nowrap;
-  justify-content: center;
-  gap: 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   box-shadow: var(--advance-gimini-box-shadow);
-  transition: all 0.3s ease;
-  z-index: 6;
-  display: none;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 25;
   user-select: none;
   -webkit-user-select: none;
 }
 
 .advance-on {
   opacity: 1;
-
-  display: flex;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
 }
 
 .advance-off {
   opacity: 0;
+  transform: translateY(-8px) scale(0.97);
+  pointer-events: none;
+}
+
+.popover-header {
+  padding: 4px 8px 2px;
 }
 
 .advance-main h4 {
-  font-size: 14px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   color: var(--advance-gimini-h4-color);
-  width: 100%;
   text-align: left;
-  display: none;
-}
-
-.gemini,
-.advance-gemini {
-  display: flex;
-  flex-flow: row nowrap;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 10px;
-}
-
-.gemini img:last-child {
-  width: 35px;
-  width: 35px;
-  position: absolute;
-  right: 20px;
-}
-
-.gemini p,
-.advance-gemini p {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 400;
-}
-
-.gemini p {
-  color: var(--gemini-p-color);
-}
-
-.advance-gemini p {
-  color: var(--gemini-advance-p-color);
-}
-
-.advance-gemini button {
-  width: 81px;
-  height: 36px;
-  border: 0px;
-  border-radius: 4px;
-  color: var(--advance-button-font-color);
-  font-size: 12px;
-  background-color: var(--advance-button-bg);
-  cursor: pointer;
-  position: absolute;
-  right: 10px;
-}
-
-.advance-gemini button:hover {
-  background-color: var(--advance-button-hover-bg);
 }
 
 .gemini {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(129, 140, 248, 0.25);
+  background: linear-gradient(
+    135deg,
+    rgba(99, 102, 241, 0.1),
+    rgba(168, 85, 247, 0.08)
+  );
   cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 
 .gemini:hover {
   background-color: var(--settings-option-hover-bg);
+  border-color: rgba(129, 140, 248, 0.45);
+}
+
+.model-icon {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  border-radius: 10px;
+  background-color: var(--glass-bg);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.model-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.model-name {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--gemini-p-color);
+}
+
+.model-desc {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--gemini-advance-p-color);
+}
+
+.check-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-gradient);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 @media (max-width: 960px) {
   .advance-main {
-    position: absolute;
-    left: 0px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
     width: 100%;
-    height: 200px;
-    border-radius: 0px;
-    transition: all 0.4s ease;
-    gap: 5px;
-    justify-content: flex-start;
+    padding: 20px 16px max(28px, env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+    border-bottom: none;
   }
 
-  .advance-main h4 {
-    padding-left: 20px;
-    padding-top: 15px;
-    padding-bottom: 10px;
-  }
-
-  .gemini,
-  .advance-gemini {
-    display: flex;
-    flex-flow: row nowrap;
-    align-items: center;
-    gap: 5px;
-    padding: 16px 20px;
+  .advance-main::before {
+    content: "";
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background-color: var(--border-strong);
+    margin: -8px auto 6px;
   }
 
   .advance-on {
-    opacity: 1;
-    bottom: 0px;
-    top: auto;
+    transform: translateY(0);
   }
 
   .advance-off {
-    opacity: 1;
-    bottom: -400px;
-  }
-  .advance-main h4 {
-    display: inline;
-  }
-
-  .advance-gemini button {
-    right: 20px;
+    transform: translateY(105%);
   }
 }

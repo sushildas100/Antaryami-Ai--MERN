@@ -1,6 +1,6 @@
 import styles from "./CopyBtn.module.css";
-import { themeIcon } from "../../asset";
 import { Fragment, useState } from "react";
+import { CheckIcon, CopyIcon } from "./Icons";
 
 const CopyBtn = (props) => {
   const [copied, setCopied] = useState(false);
@@ -25,18 +25,19 @@ const CopyBtn = (props) => {
       });
   };
 
-  const icon = themeIcon();
   return (
     <Fragment>
-      <div
+      <button
+        type="button"
         onClick={copyHandler}
         className={`${styles["copy-icon"]} ${
-          !copied && styles["copy-icon-one"]
+          copied ? styles["copy-icon-copied"] : ""
         }`}
+        aria-label={copied ? "Copied" : "Copy response"}
       >
-        <img src={icon.copyIcon} alt="copy icon"></img>
-        {copied && <span className={styles["copy-message"]}>Copied!</span>}
-      </div>
+        {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+        <span>{copied ? "Copied" : "Copy"}</span>
+      </button>
     </Fragment>
   );
 };

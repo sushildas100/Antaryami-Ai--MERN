@@ -1,9 +1,17 @@
 .header-main {
   width: 100%;
+  height: 64px;
+  min-height: 64px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px;
+  padding: 0 20px;
+  position: relative;
+  z-index: 10;
+  background-color: transparent;
+  border-bottom: 1px solid var(--border-subtle);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -12,122 +20,167 @@
 .right-section {
   display: flex;
   align-items: center;
-  gap: 15px;
-}
-
-.left-section {
-  z-index: 4;
+  gap: 10px;
 }
 
 .menu-icon,
 .plus-icon {
-  display: flex;
+  display: none;
   justify-content: center;
   align-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--glass-bg);
+  color: var(--logo-font-color);
   cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 
-.menu-icon {
-  display: none;
+.menu-icon:hover,
+.plus-icon:hover {
+  background-color: var(--menuicon-hover-bg);
+  border-color: var(--border-strong);
 }
 
-.plus-icon {
-  height: 32px;
-  width: 32px;
-  background-color: var(--header-plus-bg);
-  border: 0px;
-  border-radius: 50%;
-  display: none;
-}
-
-.left-section img,
-.right-section img {
-  width: 24px;
-  height: 24px;
+.menu-icon:active,
+.plus-icon:active {
+  transform: scale(0.95);
 }
 
 .name {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--logo-font-color);
   cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
 }
 
-.name p {
-  font-size: 20px;
-  font-weight: 400;
+.name:hover {
+  background-color: var(--glass-bg);
+  border-color: var(--border-subtle);
+}
+
+.name:active {
+  transform: scale(0.97);
+}
+
+.name span:first-of-type {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   color: var(--logo-font-color);
 }
 
-.name img {
-  width: 12px;
-  height: 12px;
+.model-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.16);
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  color: var(--userprompt-text-span-color);
 }
 
 .user {
-  border: none;
+  border: 1px solid var(--border-subtle);
   width: 38px;
   height: 38px;
+  padding: 2px;
   display: flex;
   justify-content: center;
   align-items: center;
   border-radius: 50%;
+  background: var(--glass-bg);
   cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .user:hover {
-  background-color: var(--header-user-icon-bg);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16);
 }
 
 .clicked-user {
-  background-color: var(--header-user-icon-clicked-bg);
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.24);
 }
 
 .user img {
-  width: 32px;
-  height: 32px;
-  border: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   border-radius: 50%;
 }
 
-.login {
-  background-color: var(--sidebar-bg-color);
-  color: var(--logo-font-color);
-  padding: 7px 12px;
-  border-radius: 20px;
-  border: 1px solid var(--header-login-border);
-  cursor: pointer;
-  font-weight: 500;
+.user-fallback {
   display: flex;
   align-items: center;
-  flex-flow: nowrap row;
-  gap: 6px;
-  font-size: 16px;
+  justify-content: center;
+  color: var(--logo-font-color);
+}
+
+.login {
+  background-color: var(--glass-bg);
+  color: var(--logo-font-color);
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--header-login-border);
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  backdrop-filter: blur(12px);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.login img {
+  width: 18px;
+  height: 18px;
 }
 
 .login:hover {
   background-color: var(--header-login-hover-bg);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
 }
 
 @media (max-width: 960px) {
-  .login {
-    padding: 7px 7px;
+  .header-main {
+    height: 58px;
+    min-height: 58px;
+    padding: 0 12px;
   }
 
   .menu-icon {
-    display: flex;
+    display: inline-flex;
   }
 
   .plus-icon {
-    display: flex;
+    display: inline-flex;
+  }
+
+  .login {
+    padding: 6px 12px;
   }
 }
 
-@media (max-width: 320px) {
-  .login p {
+@media (max-width: 360px) {
+  .login span {
     display: none;
   }
-  .right-section {
-    gap: 8px;
+
+  .login {
+    padding: 8px;
   }
 }

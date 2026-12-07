@@ -10,6 +10,7 @@ import mapIcon from "./icons8-google-maps-48.png";
 import hotelIcon from "./icons8-hotel-48.png";
 import sportsIcon from "./icons8-man-winner-48.png";
 import googleBigIcon from "./icons8-google-144.png";
+import antaryamiLogo from "./antaryami-logo.png";
 
 import { darkIcon } from "./darkIcon/darkIcon";
 import { lightIcon } from "./lightIcon/lightIcon";
@@ -26,6 +27,7 @@ export const commonIcon = {
   mapIcon,
   hotelIcon,
   googleBigIcon,
+  antaryamiLogo,
 };
 
 export const themeIcon = () => {

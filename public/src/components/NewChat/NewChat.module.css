@@ -1,92 +1,106 @@
 .newchat-main {
-  max-width: 830px;
+  max-width: 840px;
   width: 100%;
   margin: auto;
+  padding: 28px 24px 20px;
   word-wrap: break-word;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 44px;
+  animation: heroReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes heroReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .text-section {
-  padding-top: 30px;
   width: 100%;
   text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background-color: var(--glass-bg);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--show-more-font-color);
+  backdrop-filter: blur(12px);
 }
 
 .text-section h1,
-h2 {
-  font-size: 56px;
-  line-height: 64px;
-  font-weight: 500;
+.text-section h2 {
+  font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  font-weight: 600;
 }
 
-@keyframes gradientAnimation {
-  from {
-    width: 0%;
+@keyframes gradientShimmer {
+  0% {
+    background-position: 0% 50%;
   }
-  to {
-    width: 100%;
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
   }
 }
 
 .text-section h1 {
   color: transparent;
-  background: -webkit-linear-gradient(
-    16deg,
-    var(--bard-color-brand-text-gradient-stop-1) 0,
-    var(--bard-color-brand-text-gradient-stop-2) 9%,
-    var(--bard-color-brand-text-gradient-stop-3) 20%,
-    var(--bard-color-brand-text-gradient-stop-3) 24%,
-    var(--bard-color-brand-text-gradient-stop-2) 35%,
-    var(--bard-color-brand-text-gradient-stop-1) 44%,
-    var(--bard-color-brand-text-gradient-stop-2) 50%,
-    var(--bard-color-brand-text-gradient-stop-3) 56%
-  );
   background: linear-gradient(
-    74deg,
-    var(--bard-color-brand-text-gradient-stop-1) 0,
-    var(--bard-color-brand-text-gradient-stop-2) 9%,
-    var(--bard-color-brand-text-gradient-stop-3) 20%,
-    var(--bard-color-brand-text-gradient-stop-3) 24%,
-    var(--bard-color-brand-text-gradient-stop-2) 35%,
-    var(--bard-color-brand-text-gradient-stop-1) 44%,
-    var(--bard-color-brand-text-gradient-stop-2) 50%,
-    var(--bard-color-brand-text-gradient-stop-3) 56%
+    90deg,
+    var(--bard-color-brand-text-gradient-stop-1) 0%,
+    var(--bard-color-brand-text-gradient-stop-2) 45%,
+    var(--bard-color-brand-text-gradient-stop-3) 85%,
+    var(--bard-color-brand-text-gradient-stop-1) 100%
   );
-  overflow: hidden;
+  background-size: 200% auto;
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
-  background-size: 200% 100%;
-  animation: gradientAnimation 2s ease;
-  -webkit-box-orient: vertical;
-  display: -webkit-inline-box;
-  overflow: hidden;
-  -webkit-line-clamp: 1;
+  animation: gradientShimmer 8s ease infinite;
 }
 
 .text-section h2 {
   color: var(--new-chat-h2-color);
+  font-weight: 500;
 }
 
-@media (max-width: 1106px) {
-  .text-section {
-    padding: 20px 20px;
+@media (max-width: 768px) {
+  .newchat-main {
+    padding: 16px 14px 10px;
+    gap: 20px;
+  }
+
+  .hero-pill {
+    margin-bottom: 6px;
+    font-size: 11.5px;
   }
 
   .text-section h1,
-  h2 {
-    font-size: 46px;
-    line-height: 46px;
-  }
-}
-
-@media (max-width: 360px) {
-  .text-section,
-  h1,
-  h2 {
-    font-size: 40px;
-    line-height: 46px;
-  }
-
-  .text-section h1 {
-    -webkit-line-clamp: 2;
+  .text-section h2 {
+    font-size: clamp(1.7rem, 7vw, 2.35rem);
   }
 }

@@ -1,18 +1,29 @@
 import styles from "./ToggleButton.module.css";
 
 const ToggleButton = (props) => {
-  const buttonMainMode = props.theme === "dark" ? "on-main" : "off-main";
-  const buttonRoundMode = props.theme === "dark" ? "on-round" : "off-round";
+  const isOn = props.theme === "dark";
+  const buttonMainMode = isOn ? "on-main" : "off-main";
+  const buttonRoundMode = isOn ? "on-round" : "off-round";
+
+  const clickHandler = (e) => {
+    e.stopPropagation();
+    if (props.onClick) {
+      props.onClick(e);
+    }
+  };
 
   return (
-    <div
+    <button
+      type="button"
+      role="switch"
+      aria-checked={isOn}
       className={`${styles["btn-main"]} ${styles[buttonMainMode]}`}
-      onClick={props.onClick}
+      onClick={clickHandler}
     >
-      <div
+      <span
         className={`${styles["btn-round"]} ${styles[buttonRoundMode]}`}
-      ></div>
-    </div>
+      />
+    </button>
   );
 };
 
