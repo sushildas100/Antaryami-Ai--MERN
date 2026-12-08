@@ -98,7 +98,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   padding-top: 6px;
   border-top: 1px solid var(--border-subtle);
 }
@@ -106,9 +106,10 @@
 .composer-meta {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
   flex: 1;
+  overflow: hidden;
 }
 
 .composer-badge {
@@ -123,6 +124,10 @@
   font-weight: 600;
   color: var(--show-more-font-color);
   white-space: nowrap;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mcp-pill {
@@ -139,6 +144,7 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: border-color 0.18s ease, background-color 0.18s ease,
     color 0.18s ease, transform 0.15s ease;
 }
@@ -356,6 +362,37 @@
   }
 
   .shortcut-hint {
+    display: none;
+  }
+
+  .composer-meta {
+    gap: 6px;
+  }
+
+  .composer-badge {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .mcp-pill {
+    padding: 4px 8px;
+    font-size: 10.5px;
+  }
+
+  .composer-actions {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 480px) {
+  .clear-btn {
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .clear-btn span {
     display: none;
   }
 }
