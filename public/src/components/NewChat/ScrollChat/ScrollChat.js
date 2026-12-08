@@ -6,6 +6,7 @@ import { getChat } from "../../../store/chat-action";
 import ReplyByGemini from "./ReplyByGemini";
 import NewChatByGemini from "./NewChatGemini";
 import CopyBtn from "../../Ui/CopyBtn";
+import SpeakBtn from "../../Ui/SpeakBtn";
 import { SparkleIcon, UserAvatarIcon } from "../../Ui/Icons";
 import "./ScrollChatModule.css";
 
@@ -107,6 +108,7 @@ const ScrollChat = () => {
               {c?.gemini?.length > 0 && (
                 <div className={styles["ai-actions"]}>
                   <CopyBtn data={c?.gemini} />
+                  <SpeakBtn data={c?.gemini} />
                 </div>
               )}
             </div>

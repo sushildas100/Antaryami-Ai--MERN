@@ -30,6 +30,13 @@
     0 18px 46px -12px rgba(99, 102, 241, 0.28);
 }
 
+.input-shell-recording {
+  border-color: rgba(244, 63, 94, 0.62);
+  box-shadow:
+    0 0 0 3px rgba(244, 63, 94, 0.15),
+    0 18px 44px -12px rgba(244, 63, 94, 0.25);
+}
+
 .input-shell textarea {
   width: 100%;
   min-height: 52px;
@@ -64,6 +71,29 @@
   color: var(--input-placeholder-font-color);
 }
 
+.voice-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  color: #fca5a5;
+  font-size: 12px;
+}
+
+.voice-error button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+}
+
 .composer-bar {
   display: flex;
   align-items: center;
@@ -78,6 +108,7 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+  flex: 1;
 }
 
 .composer-badge {
@@ -102,10 +133,89 @@
   text-overflow: ellipsis;
 }
 
-.composer-actions {
+/* Live Dictation Strip */
+.live-voice-strip {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+
+.rec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f43f5e;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.65);
+  animation: recPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes recPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(244, 63, 94, 0);
+  }
+}
+
+.eq-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 20px;
+}
+
+.eq-bar {
+  width: 2.5px;
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f43f5e, #818cf8);
+  transform-origin: center;
+  transition: transform 0.08s linear;
+}
+
+.rec-timer {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--logo-font-color);
+  white-space: nowrap;
+}
+
+.lang-chip,
+.cancel-rec-btn {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--show-more-font-color);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.18s ease, border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.lang-chip {
+  color: var(--userprompt-text-span-color);
+}
+
+.lang-chip:hover,
+.cancel-rec-btn:hover {
+  color: var(--logo-font-color);
+  border-color: var(--border-strong);
+  background-color: var(--glass-bg);
+}
+
+.composer-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   flex-shrink: 0;
 }
 
@@ -130,6 +240,40 @@
   background-color: var(--menuicon-hover-bg);
   border-color: var(--border-strong);
   color: var(--input-font-color);
+}
+
+.mic-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--glass-bg);
+  color: var(--logo-font-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.2s ease,
+    border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mic-btn:hover {
+  border-color: rgba(129, 140, 248, 0.55);
+  background-color: var(--menuicon-hover-bg);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -6px rgba(99, 102, 241, 0.45);
+}
+
+.mic-btn:active {
+  transform: scale(0.94);
+}
+
+.mic-btn-active {
+  border-color: rgba(244, 63, 94, 0.72);
+  background: linear-gradient(135deg, #f43f5e, #e11d48);
+  color: #ffffff;
+  box-shadow: 0 6px 18px -4px rgba(244, 63, 94, 0.6);
 }
 
 .send-btn {

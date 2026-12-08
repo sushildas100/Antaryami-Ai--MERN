@@ -259,3 +259,26 @@ export const ArrowUpRightIcon = ({ size = 14, className = "" }) => (
     <polyline points="7 7 17 7 17 17" />
   </svg>
 );
+
+export const MicIcon = ({ size = 17, className = "" }) => (
+  <svg {...baseProps} width={size} height={size} className={className}>
+    <rect x="9" y="2.5" width="6" height="11" rx="3" />
+    <path d="M5 10a7 7 0 0 0 14 0" />
+    <line x1="12" y1="17" x2="12" y2="21" />
+    <line x1="8.5" y1="21" x2="15.5" y2="21" />
+  </svg>
+);
+
+export const VolumeIcon = ({ size = 15, className = "" }) => (
+  <svg {...baseProps} width={size} height={size} className={className}>
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+    <path d="M18.66 5.34a9 9 0 0 1 0 12.73" />
+  </svg>
+);
+
+export const StopIcon = ({ size = 14, className = "" }) => (
+  <svg {...baseProps} width={size} height={size} className={className}>
+    <rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor" stroke="none" />
+  </svg>
+);
