@@ -4,7 +4,13 @@ import { useSelector, useDispatch } from "react-redux";
 import { uiAction } from "../../store/ui-gemini";
 import { mcpAction } from "../../store/mcp";
 import { collectActiveGeminiTools } from "../../mcp/mcpRuntime";
-import { BEEP_PALETTES } from "../Mascot/beepSim";
+import {
+  getPetDisplayName,
+  getPetLook,
+  getPetMeta,
+  getPetSpecialLabel,
+  PET_KINDS,
+} from "../Mascot/petKinds";
 import { ANTIGEM_THEMES, getThemeById } from "../../theme/antigemThemes";
 import {
   AutoThemeIcon,
@@ -26,7 +32,12 @@ const SettingSection = () => {
   const realTimeMode = useSelector((state) => state.ui.isRealTimeResponse);
   const isSettingsShow = useSelector((state) => state.ui.isSettingsShow);
   const isBeepEnabled = useSelector((state) => state.ui.isBeepEnabled);
-  const beepPalette = useSelector((state) => state.ui.beepPalette);
+  const petSettings = useSelector((state) => state.ui.petSettings);
+  const petKind = petSettings?.kind || "beep";
+  const petMeta = getPetMeta(petKind);
+  const petLook = getPetLook(petSettings, petKind);
+  const petDisplayName = getPetDisplayName(petSettings, petKind);
+  const petSpecialLabel = getPetSpecialLabel(petSettings, petKind);
   const mcpServers = useSelector((state) => state.mcp.servers);
   const mcpApprovalPolicy = useSelector((state) => state.mcp.approvalPolicy);
   const mcpToolCount = collectActiveGeminiTools(mcpServers).mcpTools.length;
@@ -61,6 +72,11 @@ const SettingSection = () => {
   const openMcpModal = () => {
     dispatch(uiAction.toggleSettings());
     dispatch(mcpAction.toggleModal());
+  };
+
+  const openPetsModal = () => {
+    dispatch(uiAction.toggleSettings());
+    dispatch(uiAction.setPetsModalOpen(true));
   };
 
   const settingShow = isSettingsShow ? "settngs-show" : "settings-hide";
@@ -160,45 +176,54 @@ const SettingSection = () => {
         />
       </div>
 
-      <div className={styles["theme"]} onClick={beepToggleHandler}>
-        <span className={styles["option-icon"]}>🤖</span>
-        <p>Beep robot</p>
-        <ToggleButton
-          theme={beepTheme}
-          onClick={beepToggleHandler}
-          mode={isBeepEnabled}
-        />
+      <div className={styles["theme"]} onClick={openPetsModal}>
+        <span className={styles["option-icon"]}>{petMeta.emoji}</span>
+        <div className={styles["theme-label-wrap"]}>
+          <p>Pets</p>
+          <span className={styles["theme-sub"]}>
+            {petDisplayName} · {PET_KINDS.length} pets · look & behaviour
+          </span>
+        </div>
+        <div onClick={(e) => e.stopPropagation()}>
+          <ToggleButton
+            theme={beepTheme}
+            onClick={beepToggleHandler}
+            mode={isBeepEnabled}
+          />
+        </div>
       </div>
 
       {isBeepEnabled && (
         <>
-          <div className={styles["palette-row"]}>
-            {BEEP_PALETTES.map((pal, idx) => (
-              <button
-                key={pal.name}
-                type="button"
-                onClick={() => dispatch(uiAction.setBeepPalette({ palette: idx }))}
-                className={`${styles["palette-chip"]} ${
-                  beepPalette === idx ? styles["palette-chip-active"] : ""
-                }`}
-              >
-                <span
-                  className={styles["palette-swatch"]}
-                  style={{ backgroundColor: pal.shell[1], borderColor: pal.ink }}
-                />
-                <span>{pal.name}</span>
-              </button>
-            ))}
-          </div>
+          {petKind !== "pack" && (
+            <div className={styles["palette-row"]}>
+              {petMeta.palettes.map((pal, idx) => (
+                <button
+                  key={pal.name}
+                  type="button"
+                  onClick={() =>
+                    dispatch(uiAction.setPetLook({ kind: petKind, palette: idx }))
+                  }
+                  className={`${styles["palette-chip"]} ${
+                    petLook.palette === idx ? styles["palette-chip-active"] : ""
+                  }`}
+                >
+                  <span>{pal.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className={styles["try-row"]}>
             {[
               { id: "wave", label: "👋 Hi" },
-              { id: "special", label: "📡 Scan" },
-              { id: "treat", label: "🔋 Treat" },
+              {
+                id: "special",
+                label: `${petMeta.specialEmoji} ${petSpecialLabel}`,
+              },
+              { id: "treat", label: `${petMeta.treatEmoji} Treat` },
               { id: "dance", label: "💃 Dance" },
               { id: "spin", label: "🌀 Spin" },
-              { id: "think", label: "🤔 Think" },
             ].map((item) => (
               <button
                 key={item.id}
@@ -215,6 +240,13 @@ const SettingSection = () => {
                 {item.label}
               </button>
             ))}
+            <button
+              type="button"
+              className={`${styles["palette-chip"]} ${styles["palette-chip-active"]}`}
+              onClick={openPetsModal}
+            >
+              🐾 All 8 Pets & Settings…
+            </button>
           </div>
         </>
       )}

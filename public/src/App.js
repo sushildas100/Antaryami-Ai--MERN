@@ -12,6 +12,7 @@ import { loginHandler } from "./store/auth-action";
 import { autoDetectLocation } from "./store/user-action";
 import UserIntroPrompt from "./components/UserIntroPrompt/UserIntroPrompt";
 import FloatingBeep from "./components/Mascot/FloatingBeep";
+import PetsSettingsModal from "./components/Mascot/PetsSettingsModal";
 import ThemeGallery from "./components/ThemeGallery/ThemeGallery";
 import McpManagerModal from "./components/Mcp/McpManagerModal";
 import { applyThemeToDocument, getThemeById } from "./theme/antigemThemes";
@@ -109,6 +110,7 @@ function App() {
       )}
       <ThemeGallery />
       <McpManagerModal />
+      <PetsSettingsModal />
       <FloatingBeep />
     </div>
   );

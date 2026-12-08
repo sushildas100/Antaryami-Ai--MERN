@@ -5,7 +5,13 @@ import { chatAction } from "../../store/chat";
 import { uiAction } from "../../store/ui-gemini";
 import { getThemeById } from "../../theme/antigemThemes";
 import { BeepSim } from "./beepSim";
-import { drawBeepFrame } from "./beepDraw";
+import { drawPetFrame } from "./petDraw";
+import {
+  getPetDisplayName,
+  getPetLook,
+  getPetMeta,
+  getPetSpecialLabel,
+} from "./petKinds";
 import styles from "./FloatingBeep.module.css";
 
 const HIT_SIZE = 74;
@@ -22,7 +28,8 @@ const FloatingBeep = () => {
   const navigate = useNavigate();
 
   const isBeepEnabled = useSelector((state) => state.ui.isBeepEnabled);
-  const beepPalette = useSelector((state) => state.ui.beepPalette);
+  const petSessionHidden = useSelector((state) => state.ui.petSessionHidden);
+  const petSettings = useSelector((state) => state.ui.petSettings);
   const isDark = useSelector((state) => state.ui.isDark);
   const lightThemeId = useSelector((state) => state.ui.lightThemeId);
   const darkThemeId = useSelector((state) => state.ui.darkThemeId);
@@ -31,6 +38,8 @@ const FloatingBeep = () => {
   const recentChat = useSelector((state) => state.chat.recentChat);
   const chatHistoryId = useSelector((state) => state.chat.chatHistoryId);
   const suggestPrompt = useSelector((state) => state.chat.suggestPrompt);
+
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   const lastChat = chats[chats.length - 1];
   const agentWorking = chats.some((c) => c?.isLoader === "yes");
@@ -43,6 +52,23 @@ const FloatingBeep = () => {
   const activeChatMeta = recentChat.find((c) => c._id === chatHistoryId);
   const activeTheme = getThemeById(isDark ? darkThemeId : lightThemeId, isDark);
 
+  const petKind = petSettings?.kind || "beep";
+  const petMeta = getPetMeta(petKind);
+  const petLook = getPetLook(petSettings, petKind);
+  const activePack =
+    petKind === "pack"
+      ? (petSettings?.picturePets || []).find((p) => p.id === petSettings?.packId)
+      : null;
+  const activePackLook = activePack
+    ? petSettings?.packLooks?.[activePack.id] || {}
+    : {};
+  const petDisplayName = getPetDisplayName(petSettings, petKind);
+  const specialEmoji =
+    petKind === "pack" ? activePack?.emoji || "✨" : petMeta.specialEmoji;
+  const specialLabel = getPetSpecialLabel(petSettings, petKind);
+  const treatEmoji =
+    petKind === "pack" ? activePack?.treatEmoji || "🍪" : petMeta.treatEmoji;
+
   const overlayRef = useRef(null);
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
@@ -50,8 +76,13 @@ const FloatingBeep = () => {
   const bubbleRef = useRef(null);
   const menuRef = useRef(null);
   const simRef = useRef(null);
-  const paletteRef = useRef(beepPalette);
-  paletteRef.current = beepPalette;
+  const petConfigRef = useRef({
+    petSettings,
+    petLook,
+    activePack,
+    activePackLook,
+  });
+  petConfigRef.current = { petSettings, petLook, activePack, activePackLook };
   const firstMountRef = useRef(true);
 
   const [uiState, setUiState] = useState({
@@ -78,10 +109,42 @@ const FloatingBeep = () => {
     samples: [],
   });
 
-  useEffect(() => {
-    if (!isBeepEnabled) return;
+  const visible = isBeepEnabled && !petSessionHidden && !(petSettings?.hideWithKeyboard && keyboardOpen);
 
-    const sim = new BeepSim(window.innerWidth <= 680 ? 0.96 : 1.08);
+  useEffect(() => {
+    const checkKeyboard = () => {
+      const vv = window.visualViewport;
+      const focusedInput =
+        document.activeElement &&
+        (document.activeElement.tagName === "TEXTAREA" ||
+          document.activeElement.tagName === "INPUT");
+      const shrunk = vv ? vv.height < window.innerHeight * 0.76 : false;
+      setKeyboardOpen(Boolean(focusedInput && (window.innerWidth <= 960 || shrunk)));
+    };
+    window.addEventListener("focusin", checkKeyboard);
+    window.addEventListener("focusout", checkKeyboard);
+    window.visualViewport?.addEventListener("resize", checkKeyboard);
+    return () => {
+      window.removeEventListener("focusin", checkKeyboard);
+      window.removeEventListener("focusout", checkKeyboard);
+      window.visualViewport?.removeEventListener("resize", checkKeyboard);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!visible) return;
+
+    const cfg0 = petConfigRef.current;
+    const baseD = window.innerWidth <= 680 ? 0.94 : 1.08;
+    const sim = new BeepSim(baseD * (cfg0.petSettings?.size || 1));
+    sim.setPetConfig({
+      kind: cfg0.petSettings?.kind || "beep",
+      palette: cfg0.petLook?.palette || 0,
+      option: cfg0.petLook?.option ?? 0,
+      nickname: cfg0.petLook?.nickname || "",
+      pack: cfg0.activePack,
+      tuning: cfg0.petSettings,
+    });
     simRef.current = sim;
 
     sim.onUiChange = () => {
@@ -116,7 +179,7 @@ const FloatingBeep = () => {
       stage.style.width = `${visW}px`;
       stage.style.height = `${visH}px`;
 
-      sim.d = visW <= 680 ? 0.94 : 1.08;
+      sim.d = (visW <= 680 ? 0.94 : 1.08) * (petConfigRef.current.petSettings?.size || 1);
       sim.boundsW = visW;
       sim.boundsH = visH;
     };
@@ -169,6 +232,7 @@ const FloatingBeep = () => {
 
     let rafId = 0;
     let lastTime = performance.now();
+    let lastDrawAt = 0;
     let hideTimeout = null;
 
     const positionPopup = (el, wGuess, hGuess) => {
@@ -187,27 +251,55 @@ const FloatingBeep = () => {
       lastTime = now;
 
       syncStageTransform();
+      const { petSettings: ps, petLook: pl, activePack: ap, activePackLook: apl } =
+        petConfigRef.current;
+      sim.setPetConfig({
+        kind: ps?.kind || "beep",
+        palette: pl?.palette || 0,
+        option: pl?.option ?? 0,
+        nickname: pl?.nickname || "",
+        pack: ap,
+        tuning: ps,
+      });
+
+      const moving = sim.held || Math.hypot(sim.vx, sim.vy) > 5;
+      const targetFps = moving ? ps?.moveFps || 0 : ps?.idleFps || 30;
+      const minInterval = targetFps > 0 ? 1000 / targetFps : 0;
+
       sim.step(dt);
 
       if (sim.hideRequested && !hideTimeout) {
         hideTimeout = setTimeout(() => {
-          dispatch(uiAction.toggleBeep());
-        }, 1100);
+          dispatch(uiAction.setPetSessionHidden(true));
+        }, 1050);
       }
 
-      const canvas = canvasRef.current;
-      const ctx = canvas ? canvas.getContext("2d") : null;
-      if (ctx) {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        drawBeepFrame(ctx, sim, paletteRef.current);
+      if (now - lastDrawAt >= minInterval || moving || sim.blinkT >= 0) {
+        lastDrawAt = now;
+        const canvas = canvasRef.current;
+        const ctx = canvas ? canvas.getContext("2d") : null;
+        if (ctx) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          drawPetFrame(ctx, sim, {
+            kind: ps?.kind || "beep",
+            palette: pl?.palette || 0,
+            option: pl?.option ?? 0,
+            opacity: ps?.opacity ?? 1,
+            pack: ap,
+            packLook: apl,
+          });
+        }
       }
 
+      const scaledHit = Math.round(HIT_SIZE * (ps?.size || 1));
       if (hitboxRef.current && sim.x >= 0) {
-        const hx = Math.round(sim.x - HIT_SIZE / 2);
-        const hy = Math.round(sim.y + sim.hop - HIT_SIZE / 2);
+        const hx = Math.round(sim.x - scaledHit / 2);
+        const hy = Math.round(sim.y + sim.hop - scaledHit / 2);
+        hitboxRef.current.style.width = `${scaledHit}px`;
+        hitboxRef.current.style.height = `${scaledHit}px`;
         hitboxRef.current.style.transform = `translate3d(${hx}px, ${hy}px, 0)`;
       }
 
@@ -239,7 +331,7 @@ const FloatingBeep = () => {
       window.removeEventListener("antaryami:beep-action", onBeepAction);
       simRef.current = null;
     };
-  }, [isBeepEnabled, dispatch]);
+  }, [visible, dispatch]);
 
   useEffect(() => {
     if (simRef.current) {
@@ -263,7 +355,7 @@ const FloatingBeep = () => {
     }
   }, [isDark, darkThemeId, lightThemeId]);
 
-  if (!isBeepEnabled) return null;
+  if (!visible) return null;
 
   const clearTimers = () => {
     const g = gestureRef.current;
@@ -461,7 +553,7 @@ const FloatingBeep = () => {
         onContextMenu={onContextMenu}
         role="button"
         tabIndex={0}
-        aria-label="Beep the robot — tap, double-tap, drag, or right-click / long-press for menu"
+        aria-label={`${petDisplayName} — tap, double-tap, drag, or right-click / long-press for menu`}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
@@ -562,15 +654,15 @@ const FloatingBeep = () => {
                 className={styles["menu-chip"]}
                 onClick={() => simRef.current?.special()}
               >
-                <span className={styles["chip-emoji"]}>📡</span>
-                <span className={styles["chip-label"]}>Scan</span>
+                <span className={styles["chip-emoji"]}>{specialEmoji}</span>
+                <span className={styles["chip-label"]}>{specialLabel}</span>
               </button>
               <button
                 type="button"
                 className={styles["menu-chip"]}
                 onClick={() => simRef.current?.treat()}
               >
-                <span className={styles["chip-emoji"]}>🔋</span>
+                <span className={styles["chip-emoji"]}>{treatEmoji}</span>
                 <span className={styles["chip-label"]}>Treat</span>
               </button>
             </div>
@@ -588,11 +680,11 @@ const FloatingBeep = () => {
                 className={styles["menu-chip"]}
                 onClick={() => {
                   closeMenu();
-                  dispatch(uiAction.toggleSettings());
+                  dispatch(uiAction.setPetsModalOpen(true));
                 }}
               >
-                <span className={styles["chip-emoji"]}>⚙️</span>
-                <span className={styles["chip-label"]}>Settings</span>
+                <span className={styles["chip-emoji"]}>🐾</span>
+                <span className={styles["chip-label"]}>Pets</span>
               </button>
               <button
                 type="button"

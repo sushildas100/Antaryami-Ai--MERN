@@ -1,3 +1,5 @@
+import { getPetMeta, PET_LINES_BY_KIND, SHARED_LINES } from "./petKinds";
+
 export const Mood = {
   NORMAL: "NORMAL",
   HAPPY: "HAPPY",
@@ -26,10 +28,19 @@ export const P_HEART = 0;
 export const P_SPARKLE = 1;
 export const P_Z = 2;
 export const P_FX = 3;
+
 export const FX_BOLT = 1;
 export const FX_PIXEL = 2;
+export const FX_GLINT = 3;
+export const FX_WISP = 4;
+export const FX_SNOW = 5;
+export const FX_WOOD = 6;
+export const FX_FIRE = 7;
+export const FX_SMOKE = 8;
+export const FX_NOTE = 9;
+export const FX_BUBBLE = 10;
 
-const MAX_PARTICLES = 48;
+const MAX_PARTICLES = 56;
 const PI = Math.PI;
 
 export const BEEP_PALETTES = [
@@ -42,12 +53,12 @@ export const BEEP_PALETTES = [
     led: "#FF6B6B",
   },
   {
-    name: "Mint",
-    shell: ["#E6FFF0", "#B8EFCF", "#7FD6A6"],
-    ink: "#23533B",
-    screen: "#0F2A1C",
-    glow: "#9DFF7A",
-    led: "#FFB347",
+    name: "Retro",
+    shell: ["#F9EEDB", "#E4D3B6", "#C8B392"],
+    ink: "#3D2E1E",
+    screen: "#2A1F0E",
+    glow: "#FFB84D",
+    led: "#FF6B6B",
   },
   {
     name: "Rose",
@@ -66,40 +77,6 @@ export const BEEP_PALETTES = [
     led: "#7AF0FF",
   },
 ];
-
-const LINES = {
-  hello: [
-    "Beep boop! Hello, human 🤖",
-    "Hey there! 😊",
-    "Hello, friend! ✨",
-    "Let's build something cool 🚀",
-  ],
-  tap: [
-    "Input received ✅",
-    "Calculating cuteness… 100% 📈",
-    "My circuits tingle ⚡",
-    "01001000 01101001! 👋",
-    "Have you tried turning it off and on? 🔌",
-    "I'm Beep! 🤖",
-  ],
-  special: "Scanning… all systems great ✅",
-  eat: ["Battery charged! 🔋", "Yum! 😋"],
-  work: ["Processing… ⚙️", "On it! 🛠️", "Thinking… 🤔", "Agent is cooking 🍳"],
-  grab: ["Woah! 😲", "Where are we going?", "Up we go! 🎈", "Careful with me!"],
-  fling: ["Wheeee! 🚀", "Yaaay! 🎢", "Woohoo!"],
-  ouch: ["Ouch! 💫", "Oof!", "Bonk! 🤕"],
-  dizzy: ["Woah… dizzy… 😵‍💫", "The room is spinning… 💫"],
-  angry: ["Hey! Stop poking! 😤", "Grr… that's enough! 😠"],
-  wake: ["Huh?! I'm awake! 😳", "Five more minutes… 😪", "Wha— oh, hi! 👀"],
-  done: ["Done! ✨", "Ta-da! 🎉", "All finished! 🙌"],
-  failed: ["Uh oh! Hit a snag… 💫", "Something went wrong! 😵‍💫"],
-  promptPicked: ["Ooh, great prompt! ✨", "Ready when you are! ⚡", "Let's explore that! 🚀"],
-  themeChanged: ["Ooh, fresh look! 🎨", "Looking sleek! ✨", "Love this palette! 💜"],
-  typing: ["Listening closely… 👀", "Ooh, typing something cool? ✨"],
-  dance: "Let's dance! 💃",
-  nap: "Nap time… 😴",
-  bye: "Bye bye! 👋",
-};
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -121,6 +98,25 @@ export class BeepSim {
     this.d = d0;
     this.boundsW = 0;
     this.boundsH = 0;
+
+    this.kind = "beep";
+    this.palette = 0;
+    this.option = 0;
+    this.nickname = "";
+    this.pack = null;
+    this.tuning = {
+      activity: 2,
+      wander: true,
+      sleepAfterS: 50,
+      speech: true,
+      bubbleTime: 1.0,
+      agentReact: true,
+      effects: true,
+      haptics: true,
+      restAfterS: 5,
+      idleFps: 30,
+      moveFps: 0,
+    };
 
     this.x = -1;
     this.y = -1;
@@ -150,6 +146,7 @@ export class BeepSim {
     this.tilt = new Spring1();
     this.antenna = new Spring1();
     this.legs = new Spring1();
+    this.pose = new Spring1();
 
     this.hop = 0;
     this.hopV = 0;
@@ -209,9 +206,9 @@ export class BeepSim {
       drag: 0,
       spin: 0,
       wobble: 0,
+      color: null,
     }));
     this.nextSlot = 0;
-
     this.onUiChange = null;
   }
 
@@ -232,8 +229,52 @@ export class BeepSim {
     return Math.max(this.minY(), this.boundsH - this.r * 1.5);
   }
 
+  displayName() {
+    if (this.kind === "pack") {
+      return this.nickname?.trim() || this.pack?.name || "Picture pet";
+    }
+    return this.nickname?.trim() || getPetMeta(this.kind).name;
+  }
+
+  linesForKind() {
+    return PET_LINES_BY_KIND[this.kind] || PET_LINES_BY_KIND.gemmy;
+  }
+
+  setPetConfig({ kind, palette, option, nickname, pack, tuning } = {}) {
+    if (kind) this.kind = kind;
+    if (typeof palette === "number") this.palette = palette;
+    if (typeof option === "number") this.option = option;
+    if (typeof nickname === "string") this.nickname = nickname;
+    if (pack !== undefined) this.pack = pack;
+    if (tuning) this.tuning = { ...this.tuning, ...tuning };
+  }
+
+  haptic(ms = 10) {
+    if (!this.tuning.haptics) return;
+    try {
+      if (typeof navigator !== "undefined" && navigator.vibrate) {
+        navigator.vibrate(ms);
+      }
+    } catch {}
+  }
+
   notifyUi() {
     if (this.onUiChange) this.onUiChange();
+  }
+
+  isStillIdle() {
+    const restAfter = this.tuning.restAfterS;
+    if (!restAfter || restAfter <= 0) return false;
+    return (
+      !this.held &&
+      this.vx === 0 &&
+      this.vy === 0 &&
+      Math.abs(this.hop) < 0.5 &&
+      this.trick === Trick.NONE &&
+      !this.sleeping &&
+      !this.agentWorking &&
+      this.time - this.lastInteraction > restAfter
+    );
   }
 
   mood() {
@@ -247,10 +288,44 @@ export class BeepSim {
     if (this.sleeping) return Mood.SLEEP;
     if (this.trick === Trick.DANCE || this.trick === Trick.EAT) return Mood.HAPPY;
     if (this.trick === Trick.SPECIAL) {
-      return this.trickT > 1.55 ? Mood.HAPPY : Mood.NORMAL;
+      if (this.kind === "mist") {
+        return this.trickT < 1.35 ? Mood.HAPPY : Mood.SURPRISED;
+      }
+      if (this.kind === "frost" && this.option === 0) {
+        return this.trickT < 1.55 ? Mood.ANGRY : Mood.HAPPY;
+      }
+      if (this.kind === "lotl") {
+        return this.trickT < 1.65 ? Mood.NORMAL : Mood.HAPPY;
+      }
+      return this.trickT > 1.2 ? Mood.HAPPY : Mood.NORMAL;
     }
     if (this.agentWorking) return Mood.THINKING;
     return Mood.NORMAL;
+  }
+
+  poseTarget(m) {
+    if (this.kind === "kitsu") {
+      if (m === Mood.HAPPY || m === Mood.LOVE || m === Mood.ANGRY) return 1;
+      if (m === Mood.SLEEP) return -1;
+      return 0;
+    }
+    if (this.kind === "mochi") {
+      if (this.trick === Trick.SPECIAL) return 1;
+      if (m === Mood.ANGRY) return -0.8;
+      if (m === Mood.HAPPY || m === Mood.LOVE) return 0.7;
+      if (m === Mood.SLEEP) return -0.9;
+      return 0;
+    }
+    if (this.kind === "cinder") {
+      return this.held || this.hop < -3 * this.d || Math.hypot(this.vx, this.vy) > 40 ? 1 : 0;
+    }
+    if (this.kind === "lotl") {
+      if (m === Mood.HAPPY || m === Mood.LOVE) return 1;
+      if (m === Mood.ANGRY || m === Mood.SURPRISED) return 0.7;
+      if (m === Mood.SLEEP) return -0.6;
+      return 0;
+    }
+    return 0;
   }
 
   trickP() {
@@ -263,11 +338,19 @@ export class BeepSim {
   }
 
   say(text, dur = 2.4) {
+    if (!this.tuning.speech || !text) return;
     this.speechText = text;
     this.speechVisible = true;
-    this.speechUntil = this.time + dur;
+    this.speechUntil = this.time + dur * (this.tuning.bubbleTime || 1);
     this.menuOpen = false;
     this.notifyUi();
+  }
+
+  sayName() {
+    const meta = getPetMeta(this.kind);
+    const emoji =
+      this.kind === "pack" ? this.pack?.emoji || "🐾" : meta.emoji;
+    this.say(`I'm ${this.displayName()}! ${emoji}`, 2.1);
   }
 
   jump(power) {
@@ -283,7 +366,7 @@ export class BeepSim {
       this.wokeAt = this.time;
       this.setMood(Mood.SURPRISED, 0.9);
       this.jump(240);
-      this.say(pick(LINES.wake), 1.8);
+      this.say(pick(SHARED_LINES.wake), 1.8);
     }
   }
 
@@ -308,7 +391,7 @@ export class BeepSim {
       if (this.greet) {
         this.greet = false;
         this.setMood(Mood.HAPPY, 1.4);
-        this.say(LINES.hello[0], 2.4);
+        this.say(pick(this.linesForKind().hello), 2.4);
         this.jump(230);
       }
     }
@@ -388,43 +471,59 @@ export class BeepSim {
         this.trick === Trick.DANCE
           ? Math.sin(this.trickT * 9) * 14
           : clamp((this.vx / this.d) * 0.045, -22, 22);
-      this.tilt.step(tiltTarget, 140, 10, dt);
-      this.legs.step(0, 90, 5, dt);
-      this.antenna.step(clamp((-this.vx / this.d) * 0.06, -35, 35), 90, 4, dt);
+      this.tilt.step(tiltTarget, 160, 12, dt);
+      this.legs.step(0, 150, 10, dt);
+      this.antenna.step(
+        clamp((-this.vx / this.d) * 0.06, -35, 35) +
+          Math.sin(this.animT * 2.1) * 5,
+        100,
+        5,
+        dt
+      );
     }
 
-    this.squash.step(0, 320, 13, dt);
-
     if (this.hop < 0 || this.hopV !== 0) {
-      this.hopV += 2200 * this.d * dt;
+      this.hopV += 980 * this.d * dt;
       this.hop += this.hopV * dt;
       if (this.hop >= 0) {
-        if (this.hopV > 150 * this.d) {
-          this.squash.vel += Math.min(this.hopV / this.d / 110, 5);
+        if (this.hopV > 120 * this.d) {
+          this.squash.vel += Math.min(this.hopV / (100 * this.d), 5);
         }
         this.hop = 0;
         this.hopV = 0;
       }
     }
+
+    this.squash.step(
+      this.trick === Trick.SPECIAL && this.kind === "mochi" ? -0.14 : 0,
+      200,
+      14,
+      dt
+    );
+    this.pose.step(this.poseTarget(this.mood()), 120, 11, dt);
   }
 
-  collide(dt = 0.016) {
+  collide(dt) {
     const lx = this.minX();
     const hx = this.maxX();
     const ly = this.minY();
     const hy = this.maxY();
 
     if (this.x < lx) {
-      this.x = lx;
-      if (this.vx < 0) {
+      if (this.vx < -40 * this.d) {
+        this.x = lx;
         this.impact(-this.vx, true);
         this.vx = -this.vx * 0.55;
+      } else {
+        this.x += (lx - this.x) * Math.min(1, dt * 16);
       }
     } else if (this.x > hx) {
-      this.x = hx;
-      if (this.vx > 0) {
+      if (this.vx > 40 * this.d) {
+        this.x = hx;
         this.impact(this.vx, true);
         this.vx = -this.vx * 0.55;
+      } else {
+        this.x += (hx - this.x) * Math.min(1, dt * 16);
       }
     }
 
@@ -434,7 +533,6 @@ export class BeepSim {
         this.impact(-this.vy, false);
         this.vy = -this.vy * 0.55;
       } else {
-        // Smooth ease into safe bounds instead of abrupt snap
         this.y += (ly - this.y) * Math.min(1, dt * 16);
       }
     } else if (this.y > hy) {
@@ -443,7 +541,6 @@ export class BeepSim {
         this.impact(this.vy, false);
         this.vy = -this.vy * 0.55;
       } else {
-        // Smooth ease above keyboard/dock instead of sudden jump
         this.y += (hy - this.y) * Math.min(1, dt * 16);
       }
     }
@@ -452,6 +549,7 @@ export class BeepSim {
   impact(speed, sideWall) {
     const s = speed / this.d;
     if (s < 120) return;
+    this.haptic(8);
     const amt = Math.min(s / 280, 8);
     if (sideWall) this.squash.vel -= amt;
     else this.squash.vel += amt;
@@ -461,7 +559,7 @@ export class BeepSim {
     }
     if (s > 1700) {
       this.setMood(Mood.DIZZY, 2.2);
-      if (!this.speechVisible) this.say(pick(LINES.ouch), 1.4);
+      if (!this.speechVisible) this.say(pick(SHARED_LINES.ouch), 1.4);
     }
   }
 
@@ -518,8 +616,7 @@ export class BeepSim {
     } else if (this.time > this.nextBlink && !this.sleeping) {
       this.blinkT = 0;
       this.nextBlink =
-        this.time +
-        (Math.random() < 0.2 ? 0.3 : 2 + Math.random() * 3.5);
+        this.time + (Math.random() < 0.2 ? 0.3 : 2 + Math.random() * 3.5);
     }
   }
 
@@ -552,10 +649,7 @@ export class BeepSim {
       } else if (this.trick === Trick.EAT) {
         this.stepEat(prevT, this.trickT);
       } else if (this.trick === Trick.SPECIAL) {
-        if (crossed(prevT, this.trickT, 1.55)) {
-          this.jump(220);
-          this.fxBurst(FX_BOLT, 4, this.x, this.y - this.r, 170, 0.7, 5);
-        }
+        this.stepSpecial(prevT, this.trickT);
       }
       if (this.trick !== Trick.NONE && this.trickT >= this.trickDur) {
         this.endTrick();
@@ -565,19 +659,20 @@ export class BeepSim {
     }
 
     const idleFor = this.time - this.lastInteraction;
+    const sleepAfter = this.tuning.sleepAfterS;
     if (
       !this.held &&
       !this.sleeping &&
       !this.agentWorking &&
       this.trick === Trick.NONE
     ) {
-      if (idleFor > 50) {
+      if (sleepAfter > 0 && idleFor > sleepAfter) {
         this.sleeping = true;
         this.nextFx = this.time + 0.4;
-      } else if (this.time > this.nextTrickAt) {
+      } else if (this.tuning.activity > 0 && this.time > this.nextTrickAt) {
         const roll = Math.floor(Math.random() * 100);
-        let t = Trick.WANDER;
-        if (roll < 28) t = Trick.WANDER;
+        let t = this.tuning.wander ? Trick.WANDER : Trick.LOOK_AROUND;
+        if (roll < 28) t = this.tuning.wander ? Trick.WANDER : Trick.LOOK_AROUND;
         else if (roll < 44) t = Trick.LOOK_AROUND;
         else if (roll < 56) t = Trick.WAVE;
         else if (roll < 67) t = Trick.HOP;
@@ -586,7 +681,9 @@ export class BeepSim {
         else if (roll < 93) t = Trick.SPECIAL;
         else t = Trick.DANCE;
         this.startTrick(t);
-        this.nextTrickAt = this.time + 16 + Math.random() * 20;
+        const mult =
+          this.tuning.activity === 1 ? 2.0 : this.tuning.activity === 3 ? 0.5 : 1.0;
+        this.nextTrickAt = this.time + (14 + Math.random() * 18) * mult;
       }
     }
 
@@ -595,17 +692,173 @@ export class BeepSim {
         this.spawn(P_Z, this.x + this.r * 0.55, this.y - this.r * 1.1);
         this.nextFx = this.time + 1.15;
       } else if (this.agentWorking && !this.held) {
-        this.fx(
-          FX_PIXEL,
-          this.x + (Math.random() - 0.5) * this.r * 0.6,
-          this.y - this.r * 1.5,
-          (Math.random() - 0.5) * 30,
-          -38,
-          1.3,
-          3.2
-        );
-        this.nextFx = this.time + 0.75;
+        this.stepWorkFx();
+        this.nextFx = this.time + 0.72;
       }
+    }
+  }
+
+  stepSpecial(prev, t) {
+    if (this.kind === "gemmy") {
+      if (crossed(prev, t, 0.35)) {
+        for (let i = 0; i < 8; i++) {
+          const a = (i * PI) / 4;
+          this.fx(
+            FX_GLINT,
+            this.x,
+            this.y - this.r * 1.7 + this.hop,
+            Math.cos(a) * 170,
+            Math.sin(a) * 170,
+            0.8,
+            5,
+            0,
+            2.5,
+            240
+          );
+        }
+      }
+      if (crossed(prev, t, 0.9)) this.burst(P_SPARKLE, 6);
+    } else if (this.kind === "kitsu") {
+      if (crossed(prev, t, 0.25) || crossed(prev, t, 0.85)) {
+        this.fxBurst(FX_WISP, 6, this.x, this.y + this.hop, 160, 0.85, 5.5);
+      }
+    } else if (this.kind === "frost") {
+      if (this.option === 0) {
+        if (crossed(prev, t, 0.3) || crossed(prev, t, 0.8) || crossed(prev, t, 1.3)) {
+          this.squash.vel += 4;
+          this.fxBurst(FX_WOOD, 4, this.x + this.r * 0.8, this.y + 0.5 * this.r, 150, 0.75, 4);
+          this.fxBurst(FX_SNOW, 3, this.x + this.r * 0.6, this.y, 120, 0.9, 3.8);
+        }
+      } else {
+        if (crossed(prev, t, 0.35) || crossed(prev, t, 0.95)) {
+          this.jump(210);
+          this.fxBurst(FX_SNOW, 6, this.x, this.y + 0.8 * this.r, 160, 0.95, 4);
+        }
+      }
+    } else if (this.kind === "mochi") {
+      if (crossed(prev, t, 1.15)) {
+        this.burst(P_HEART, 3);
+        this.fxBurst(FX_NOTE, 3, this.x, this.y - this.r * 0.8, 90, 1.1, 5);
+      }
+    } else if (this.kind === "cinder") {
+      if (t > 0.35 && t < 1.35 && Math.floor(prev * 16) !== Math.floor(t * 16)) {
+        const dir = this.x > this.boundsW * 0.5 ? -1 : 1;
+        this.fx(
+          FX_FIRE,
+          this.x + dir * this.r * 0.65,
+          this.y + this.r * 0.2,
+          dir * (180 + Math.random() * 110),
+          (Math.random() - 0.5) * 65,
+          0.45,
+          6.5,
+          -40,
+          1.5
+        );
+      }
+      if (crossed(prev, t, 1.45)) {
+        this.fxBurst(FX_SMOKE, 4, this.x, this.y - 0.3 * this.r, 85, 0.9, 5);
+      }
+    } else if (this.kind === "mist") {
+      if (crossed(prev, t, 0.3) || crossed(prev, t, 0.7) || crossed(prev, t, 1.1)) {
+        this.fxBurst(FX_WISP, 3, this.x, this.y, 70, 0.9, 5);
+      }
+      if (crossed(prev, t, 1.38)) {
+        this.say(this.linesForKind().special2 || "Boo! 👻", 1.4);
+        this.jump(210);
+        this.fxBurst(FX_WISP, 6, this.x, this.y, 170, 0.8, 5);
+      }
+    } else if (this.kind === "lotl") {
+      this.mouthOpen = t >= 0.2 && t <= 1.65 ? 0.35 : 0;
+      if (crossed(prev, t, 1.65)) {
+        this.fxBurst(FX_BUBBLE, 8, this.x, this.y - this.r * 0.1, 150, 0.95, 5.2);
+        this.say(this.linesForKind().special2 || "Pop! 💥", 1.2);
+        this.jump(180);
+      }
+    } else {
+      if (crossed(prev, t, 1.55)) {
+        this.jump(220);
+        this.fxBurst(FX_BOLT, 4, this.x, this.y - this.r, 170, 0.7, 5);
+      }
+    }
+  }
+
+  stepWorkFx() {
+    if (!this.tuning.effects) return;
+    if (this.kind === "kitsu") {
+      const a = Math.random() * 2 * PI;
+      this.fx(
+        FX_WISP,
+        this.x + Math.cos(a) * this.r * 1.1,
+        this.y + Math.sin(a) * this.r * 0.7,
+        (Math.random() - 0.5) * 25,
+        -35,
+        1.3,
+        4.5
+      );
+    } else if (this.kind === "frost") {
+      this.fx(
+        FX_SNOW,
+        this.x + (Math.random() - 0.5) * this.r * 1.4,
+        this.y - this.r * 1.5,
+        (Math.random() - 0.5) * 20,
+        28,
+        1.6,
+        3.5
+      );
+    } else if (this.kind === "cinder") {
+      this.fx(
+        FX_SMOKE,
+        this.x + (Math.random() - 0.5) * this.r * 0.5,
+        this.y - this.r * 0.9,
+        (Math.random() - 0.5) * 22,
+        -32,
+        1.2,
+        4.5
+      );
+    } else if (this.kind === "mist") {
+      this.fx(
+        FX_WISP,
+        this.x + (Math.random() - 0.5) * this.r * 1.3,
+        this.y - this.r * 0.5,
+        (Math.random() - 0.5) * 18,
+        -28,
+        1.4,
+        4.5
+      );
+    } else if (this.kind === "lotl") {
+      this.fx(
+        FX_BUBBLE,
+        this.x + (Math.random() - 0.5) * this.r * 0.8,
+        this.y - this.r * 1.1,
+        (Math.random() - 0.5) * 18,
+        -40,
+        1.3,
+        4.2
+      );
+    } else if (this.kind === "mochi") {
+      this.burst(P_SPARKLE, 1);
+    } else if (this.kind === "gemmy") {
+      this.fx(
+        FX_GLINT,
+        this.x,
+        this.y - this.r * 1.7,
+        (Math.random() - 0.5) * 40,
+        -40,
+        1.1,
+        3.5,
+        0,
+        2
+      );
+    } else {
+      this.fx(
+        FX_PIXEL,
+        this.x + (Math.random() - 0.5) * this.r * 0.6,
+        this.y - this.r * 1.5,
+        (Math.random() - 0.5) * 30,
+        -38,
+        1.3,
+        3.2
+      );
     }
   }
 
@@ -625,7 +878,7 @@ export class BeepSim {
       this.setMood(Mood.LOVE, 1.3);
       this.jump(200);
       this.burst(P_HEART, 4);
-      this.say(pick(LINES.eat), 1.8);
+      this.say(this.linesForKind().eat || SHARED_LINES.yum, 1.8);
     }
   }
 
@@ -665,6 +918,7 @@ export class BeepSim {
   }
 
   spawn(type, px, py) {
+    if (!this.tuning.effects && type !== P_Z) return;
     const p = this.slot();
     p.type = type;
     p.variant = 0;
@@ -700,6 +954,7 @@ export class BeepSim {
   }
 
   fx(variant, px, py, vx, vy, life, size, gravity = 0, drag = 0, spin = 0, rot = 0) {
+    if (!this.tuning.effects) return;
     const p = this.slot();
     p.type = P_FX;
     p.variant = variant;
@@ -713,11 +968,12 @@ export class BeepSim {
     p.grav = gravity * this.d;
     p.drag = drag;
     p.spin = spin;
-    p.wobble = 0;
+    p.wobble = variant === FX_WISP || variant === FX_SNOW ? 16 * this.d : 0;
     p.rot = rot;
   }
 
   fxBurst(variant, n, px, py, speed, life, size) {
+    if (!this.tuning.effects) return;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 2 * PI;
       const sp = speed * (0.6 + Math.random() * 0.8);
@@ -738,6 +994,7 @@ export class BeepSim {
   }
 
   burst(type, n) {
+    if (!this.tuning.effects && type !== P_Z) return;
     for (let i = 0; i < n; i++) {
       this.spawn(
         type,
@@ -753,6 +1010,14 @@ export class BeepSim {
     this.lastBeat = -1;
     this.spin = 0;
     this.mouthOpen = 0;
+    const specialDur =
+      this.kind === "lotl"
+        ? 2.3
+        : this.kind === "mist"
+        ? 2.2
+        : this.kind === "gemmy"
+        ? 1.6
+        : 2.0;
     const durs = {
       [Trick.WANDER]: 7,
       [Trick.WAVE]: 1.8,
@@ -762,24 +1027,28 @@ export class BeepSim {
       [Trick.LOOK_AROUND]: 2.2,
       [Trick.YAWN]: 1.8,
       [Trick.EAT]: 2.1,
-      [Trick.SPECIAL]: 2.1,
+      [Trick.SPECIAL]: specialDur,
       [Trick.NONE]: 0,
     };
     this.trickDur = durs[t] || 1.5;
 
-    const loY = this.minY();
-    const hiY = this.maxY();
+    const lines = this.linesForKind();
     if (t === Trick.WANDER) {
       const ang = Math.random() * 2 * PI;
       const dist = (80 + Math.random() * 140) * this.d;
       this.wanderTX = clamp(this.x + Math.cos(ang) * dist, this.minX(), this.maxX());
-      this.wanderTY = clamp(this.y + Math.sin(ang) * dist, loY, hiY);
+      this.wanderTY = clamp(this.y + Math.sin(ang) * dist, this.minY(), this.maxY());
     } else if (t === Trick.WAVE && !this.speechVisible && Math.random() < 0.5) {
-      this.say(pick(LINES.hello), 1.8);
+      this.say(pick(lines.hello), 1.8);
     } else if (t === Trick.YAWN && !this.speechVisible) {
       this.say("*yawn* 🥱", 1.6);
     } else if (t === Trick.SPECIAL) {
-      this.say(LINES.special, 1.8);
+      const specLine =
+        this.kind === "frost" && this.option === 1
+          ? lines.specialNoAxe
+          : lines.special;
+      this.say(specLine, 1.8);
+      if (this.kind === "gemmy" || this.kind === "kitsu") this.jump(210);
     }
   }
 
@@ -791,8 +1060,6 @@ export class BeepSim {
     this.mouthOpen = 0;
     this.lastBeat = -1;
   }
-
-  // ---- external & user interactions ----
 
   setPointerTarget(px, py) {
     if (this.sleeping || this.held || this.x < 0) return;
@@ -817,9 +1084,14 @@ export class BeepSim {
     this.pointerTargetX = -0.35;
     this.pointerTargetY = 0.75;
     this.pointerLookUntil = this.time + 1.4;
-    if (this.time - this.lastTypingReactAt > 18 && !this.speechVisible && !this.menuOpen && Math.random() < 0.35) {
+    if (
+      this.time - this.lastTypingReactAt > 18 &&
+      !this.speechVisible &&
+      !this.menuOpen &&
+      Math.random() < 0.35
+    ) {
       this.lastTypingReactAt = this.time;
-      this.say(pick(LINES.typing), 1.8);
+      this.say(pick(["Listening closely… 👀", "Typing something cool? ✨"]), 1.8);
     }
   }
 
@@ -828,7 +1100,7 @@ export class BeepSim {
     this.setMood(Mood.HAPPY, 1.5);
     this.jump(210);
     this.burst(P_SPARKLE, 4);
-    if (!this.menuOpen) this.say(pick(LINES.promptPicked), 2.0);
+    if (!this.menuOpen) this.say(pick(["Ooh, great prompt! ✨", "Let's explore that! 🚀"]), 2.0);
   }
 
   onThemeChanged() {
@@ -836,10 +1108,14 @@ export class BeepSim {
     this.setMood(Mood.LOVE, 1.4);
     this.jump(180);
     this.burst(P_HEART, 3);
-    if (!this.menuOpen) this.say(pick(LINES.themeChanged), 1.8);
+    if (!this.menuOpen) this.say(pick(["Ooh, fresh look! 🎨", "Love this palette! 💜"]), 1.8);
   }
 
   setAgentWorking(working, failed = false) {
+    if (!this.tuning.agentReact) {
+      this.agentWorking = false;
+      return;
+    }
     if (working === this.agentWorking) return;
     this.agentWorking = working;
     this.lastInteraction = this.time;
@@ -848,11 +1124,14 @@ export class BeepSim {
       this.sleeping = false;
       if (this.trick === Trick.WANDER || this.trick === Trick.YAWN) this.endTrick();
       if (!this.menuOpen) {
-        this.say(pick(LINES.work), 1.8);
+        this.say(pick(this.linesForKind().work), 1.8);
       }
     } else if (failed) {
       this.onChatFailed();
-    } else if (this.time - this.workStartedAt > 0.6 && this.time - this.celebratedAt >= 3) {
+    } else if (
+      this.time - this.workStartedAt > 0.6 &&
+      this.time - this.celebratedAt >= 3
+    ) {
       this.celebrate();
     }
   }
@@ -861,7 +1140,7 @@ export class BeepSim {
     this.touched();
     this.setMood(Mood.DIZZY, 2.2);
     this.tilt.vel += 260;
-    if (!this.menuOpen) this.say(pick(LINES.failed), 2.4);
+    if (!this.menuOpen) this.say(pick(["Uh oh! Hit a snag… 💫", "Something went wrong!"]), 2.4);
   }
 
   setWaiting(n) {
@@ -881,7 +1160,7 @@ export class BeepSim {
     if (!was) {
       this.workStartedAt = this.time;
       this.sleeping = false;
-      this.say(pick(LINES.work), 1.8);
+      this.say(pick(this.linesForKind().work), 1.8);
     } else {
       this.celebrate();
     }
@@ -892,14 +1171,14 @@ export class BeepSim {
   waveHello() {
     this.touched();
     this.startTrick(Trick.WAVE);
-    this.say(pick(LINES.hello), 1.8);
+    this.say(pick(this.linesForKind().hello), 1.8);
   }
 
   dizzy() {
     this.touched();
     this.setMood(Mood.DIZZY, 2.6);
     this.tilt.vel += 400;
-    this.say(pick(LINES.dizzy), 2);
+    this.say(pick(SHARED_LINES.dizzy), 2);
   }
 
   remote(action) {
@@ -946,16 +1225,32 @@ export class BeepSim {
   celebrate() {
     this.celebratedAt = this.time;
     this.touched();
+    this.haptic(14);
     this.setMood(Mood.HAPPY, 2);
     this.jump(300);
     this.burst(P_SPARKLE, 8);
-    this.fxBurst(FX_BOLT, 5, this.x, this.y - this.r * 0.4, 180, 0.8, 5.5);
-    this.fxBurst(FX_PIXEL, 6, this.x, this.y - this.r * 0.4, 150, 0.8, 3);
-    if (!this.menuOpen) this.say(pick(LINES.done), 2.2);
+    if (this.kind === "kitsu") {
+      this.fxBurst(FX_WISP, 8, this.x, this.y - this.r * 0.3, 180, 0.9, 5);
+    } else if (this.kind === "frost") {
+      this.fxBurst(FX_SNOW, 8, this.x, this.y - this.r * 0.4, 170, 1.0, 4.2);
+    } else if (this.kind === "cinder") {
+      this.fxBurst(FX_FIRE, 6, this.x, this.y - this.r * 0.4, 170, 0.85, 5.5);
+    } else if (this.kind === "mist") {
+      this.fxBurst(FX_WISP, 8, this.x, this.y - this.r * 0.3, 160, 1.0, 5);
+    } else if (this.kind === "lotl") {
+      this.fxBurst(FX_BUBBLE, 8, this.x, this.y - this.r * 0.3, 160, 1.0, 5);
+    } else if (this.kind === "mochi") {
+      this.fxBurst(FX_NOTE, 6, this.x, this.y - this.r * 0.4, 150, 0.9, 5);
+    } else {
+      this.fxBurst(FX_BOLT, 5, this.x, this.y - this.r * 0.4, 180, 0.8, 5.5);
+      this.fxBurst(FX_PIXEL, 6, this.x, this.y - this.r * 0.4, 150, 0.8, 3);
+    }
+    if (!this.menuOpen) this.say(pick(SHARED_LINES.done), 2.2);
   }
 
   onPress() {
     this.touched();
+    this.haptic(8);
     this.squash.vel += 3.5;
     this.lookTX = 0;
     this.lookTY = 0.2;
@@ -969,6 +1264,7 @@ export class BeepSim {
       return;
     }
     if (this.time - this.wokeAt < 1) return;
+    this.haptic(10);
     this.pokes = this.time - this.lastPokeAt < 1.3 ? this.pokes + 1 : 1;
     this.lastPokeAt = this.time;
     if (this.pokes >= 5) {
@@ -977,6 +1273,7 @@ export class BeepSim {
       return;
     }
     const r = Math.floor(Math.random() * 5);
+    const tapLines = this.linesForKind().tap || [this.displayName()];
     if (r === 0) {
       this.setMood(Mood.HAPPY, 1.4);
       this.jump(260);
@@ -984,7 +1281,7 @@ export class BeepSim {
     } else if (r === 1 || r === 2) {
       this.setMood(Mood.HAPPY, 1.6);
       this.jump(200);
-      this.say(pick(LINES.tap), 2.2);
+      this.say(pick(tapLines), 2.2);
     } else if (r === 3) {
       this.setMood(Mood.SURPRISED, 0.8);
       this.squash.vel -= 6;
@@ -997,15 +1294,25 @@ export class BeepSim {
 
   angry() {
     this.touched();
+    this.haptic(18);
     this.setMood(Mood.ANGRY, 2.4);
-    this.say(pick(LINES.angry), 2.2);
+    this.say(pick(SHARED_LINES.angry), 2.2);
     this.tilt.vel += 260;
     this.squash.vel -= 4;
-    this.fxBurst(FX_BOLT, 3, this.x, this.y - this.r * 1.2, 120, 0.6, 4.5);
+    this.fxBurst(
+      this.kind === "cinder" ? FX_SMOKE : FX_BOLT,
+      3,
+      this.x,
+      this.y - this.r * 1.2,
+      120,
+      0.6,
+      4.5
+    );
   }
 
   onDoubleTap() {
     this.touched();
+    this.haptic(12);
     this.menuOpen = false;
     this.startTrick(Trick.SPIN);
     this.burst(P_SPARKLE, 8);
@@ -1014,6 +1321,7 @@ export class BeepSim {
 
   onLongPress() {
     this.touched();
+    this.haptic(16);
     this.speechVisible = false;
     this.menuOpen = true;
     this.menuUntil = this.time + 7;
@@ -1024,6 +1332,7 @@ export class BeepSim {
 
   onDragStart() {
     this.touched();
+    this.haptic(10);
     this.held = true;
     this.heldTime = 0;
     this.vx = 0;
@@ -1039,7 +1348,7 @@ export class BeepSim {
     this.prevY = this.y;
     this.dragVx = 0;
     this.dragVy = 0;
-    if (Math.random() < 0.33) this.say(pick(LINES.grab), 1.6);
+    if (Math.random() < 0.33) this.say(pick(SHARED_LINES.grab), 1.6);
   }
 
   onDrag(dx, dy) {
@@ -1059,9 +1368,9 @@ export class BeepSim {
     const speed = Math.hypot(this.vx, this.vy) / this.d;
 
     if (this.time < this.tempMoodUntil && this.tempMood === Mood.DIZZY) {
-      this.say(pick(LINES.dizzy), 2);
+      this.say(pick(SHARED_LINES.dizzy), 2);
     } else if (speed > 1400) {
-      this.say(pick(LINES.fling), 1.4);
+      this.say(pick(SHARED_LINES.fling), 1.4);
     } else if (speed < 150) {
       this.vx = 0;
       this.vy = 0;
@@ -1075,7 +1384,7 @@ export class BeepSim {
   dance() {
     this.touched();
     this.startTrick(Trick.DANCE);
-    this.say(LINES.dance, 1.8);
+    this.say(SHARED_LINES.dance, 1.8);
   }
 
   special() {
@@ -1098,14 +1407,16 @@ export class BeepSim {
     this.sleeping = true;
     this.nextFx = this.time + 0.4;
     this.lastInteraction = this.time;
-    this.say(LINES.nap, 1.6);
+    this.say(SHARED_LINES.nap, 1.6);
   }
 
   hide() {
     this.touched();
     this.startTrick(Trick.WAVE);
-    this.say(LINES.bye, 1.2);
+    this.say(SHARED_LINES.bye, 1.2);
     this.hideRequested = true;
     this.notifyUi();
   }
 }
+
+export const PetSim = BeepSim;
