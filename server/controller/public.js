@@ -400,6 +400,7 @@ export const postGemini = async (req, res, next) => {
   const mcpServers = Array.isArray(req.body.mcpServers) ? req.body.mcpServers : [];
   const approvalPolicy = req.body.approvalPolicy || "auto";
   const toolContinuation = req.body.toolContinuation || null;
+  const wantsStream = req.body.stream === true;
 
   let history = [
     {
@@ -645,16 +646,30 @@ export const postGemini = async (req, res, next) => {
         b += 1;
         console.log("new chat ", b);
 
-        res.status(200).json({
+        return {
           user: query,
           gemini: text,
           toolCalls,
           chatHistoryId: newChatHistoryId || chatHistoryId,
-        });
+        };
       });
   };
 
   if (mcpTools.length > 0 || toolContinuation) {
+    const sendSse = (payload) => {
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify(payload)}\n\n`);
+      }
+    };
+
+    if (wantsStream) {
+      res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("Connection", "keep-alive");
+      res.setHeader("X-Accel-Buffering", "no");
+      res.flushHeaders?.();
+    }
+
     return runGeminiWithMcp({
       apiKey: process.env.GEMINI_API_KEY,
       history,
@@ -663,19 +678,44 @@ export const postGemini = async (req, res, next) => {
       mcpServers,
       approvalPolicy,
       toolContinuation,
+      onProgress: wantsStream
+        ? (liveTrace) => sendSse({ type: "trace", toolCalls: liveTrace })
+        : null,
     })
-      .then((mcpResult) => {
+      .then(async (mcpResult) => {
         if (!mcpResult.done) {
-          return res.status(200).json({
+          const actionPayload = {
             requiresToolAction: true,
             pendingCalls: mcpResult.pendingCalls,
             continuation: mcpResult.continuation,
             toolCalls: mcpResult.toolCalls || [],
-          });
+          };
+          if (wantsStream) {
+            sendSse({ type: "tool_action", ...actionPayload });
+            return res.end();
+          }
+          return res.status(200).json(actionPayload);
         }
-        return persistAndRespond(mcpResult.text, mcpResult.toolCalls || []);
+
+        const finalPayload = await persistAndRespond(
+          mcpResult.text,
+          mcpResult.toolCalls || []
+        );
+        if (wantsStream) {
+          sendSse({ type: "final", ...finalPayload });
+          return res.end();
+        }
+        return res.status(200).json(finalPayload);
       })
       .catch((err) => {
+        if (wantsStream) {
+          sendSse({
+            type: "error",
+            statusCode: err?.statusCode || 500,
+            message: err?.message || "MCP execution error.",
+          });
+          return res.end();
+        }
         if (!err.statusCode) {
           err.statusCode = 500;
         }
@@ -694,6 +734,7 @@ export const postGemini = async (req, res, next) => {
     .sendMessage(query)
     .then((result) => result.response)
     .then((response) => persistAndRespond(response.text(), []))
+    .then((payload) => res.status(200).json(payload))
     .catch((err) => {
       if (!err.statusCode) {
         err.statusCode = 500;

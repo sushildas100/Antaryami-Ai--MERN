@@ -1,6 +1,70 @@
 import { useState } from "react";
 import styles from "./AgentToolCallCard.module.css";
-import { CheckIcon, ChevronRightIcon, CloseIcon, PlugIcon } from "../Ui/Icons";
+import {
+  BrainIcon,
+  CheckIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  GlobeIcon,
+  PlugIcon,
+  TerminalIcon,
+} from "../Ui/Icons";
+
+function formatDuration(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return "";
+  if (ms < 1000) return `${Math.round(ms)}ms`;
+  return `${(ms / 1000).toFixed(1)}s`;
+}
+
+function inferStepMeta(toolCall) {
+  const kind =
+    toolCall.kind ||
+    (toolCall.toolName === "thought"
+      ? "thought"
+      : toolCall.serverId === "antaryami-web"
+      ? "search"
+      : "mcp");
+
+  if (toolCall.actionLabel) {
+    return {
+      kind,
+      verb: toolCall.actionLabel,
+      detail: toolCall.argPreview || "",
+    };
+  }
+
+  const tool = String(toolCall.toolName || toolCall.fnName || "tool");
+  const verbMap = {
+    wikipedia_search: "Searched Web",
+    get_weather: "Checked Weather",
+    get_current_time: "Checked Time",
+    calculate: "Calculated",
+    create_note: "Saved Note",
+    list_notes: "Listed Notes",
+    search_notes: "Searched Notes",
+    delete_note: "Deleted Note",
+    set_theme: "Updated Theme",
+    list_themes: "Listed Themes",
+    beep_react: "Beep Reacted",
+  };
+  const verb = verbMap[tool] || toolCall.serverName || tool.replace(/_/g, " ");
+  const args = toolCall.args || {};
+  const firstArg =
+    args.query ||
+    args.city ||
+    args.expression ||
+    args.title ||
+    args.themeId ||
+    args.timeZone ||
+    Object.values(args).find((v) => typeof v === "string" || typeof v === "number") ||
+    "";
+
+  return {
+    kind,
+    verb,
+    detail: String(firstArg || (verbMap[tool] ? "" : tool.replace(/_/g, " "))).trim(),
+  };
+}
 
 const AgentToolCallCard = ({ toolCall, onApprove, onReject }) => {
   const [expanded, setExpanded] = useState(
@@ -10,29 +74,45 @@ const AgentToolCallCard = ({ toolCall, onApprove, onReject }) => {
   if (!toolCall) return null;
 
   const status = toolCall.status || "done";
-  const serverLabel = toolCall.serverName || toolCall.serverId || "MCP";
-  const toolLabel = (toolCall.toolName || toolCall.fnName || "tool").replace(
-    /_/g,
-    " "
-  );
+  const isThought = toolCall.kind === "thought" || toolCall.toolName === "thought";
+  const { kind, verb, detail } = inferStepMeta(toolCall);
 
   const argString =
-    toolCall.args && Object.keys(toolCall.args).length > 0
+    !isThought && toolCall.args && Object.keys(toolCall.args).length > 0
       ? JSON.stringify(toolCall.args, null, 2)
       : "";
 
-  const statusText =
+  const durationLabel = formatDuration(toolCall.durationMs);
+  const badgeText =
     status === "running"
-      ? "Running..."
+      ? "running"
       : status === "approval"
-      ? "Approval needed"
+      ? "approve?"
       : status === "rejected"
-      ? "Denied"
+      ? "denied"
       : status === "error"
-      ? "Error"
-      : toolCall.durationMs
-      ? `${toolCall.durationMs}ms`
-      : "Done";
+      ? "error"
+      : "done";
+
+  const IconComp =
+    kind === "thought"
+      ? BrainIcon
+      : kind === "search" || kind === "weather" || kind === "clock" || kind === "calc"
+      ? GlobeIcon
+      : kind === "mcp"
+      ? TerminalIcon
+      : PlugIcon;
+
+  const badgeIconClass =
+    status === "running" || status === "approval"
+      ? styles["icon-running"]
+      : status === "error" || status === "rejected"
+      ? styles["icon-error"]
+      : kind === "thought"
+      ? styles["icon-thought"]
+      : kind === "notes" || kind === "theme" || kind === "beep"
+      ? styles["icon-builtin"]
+      : styles["icon-mcp"];
 
   return (
     <div
@@ -47,32 +127,49 @@ const AgentToolCallCard = ({ toolCall, onApprove, onReject }) => {
         aria-expanded={expanded}
       >
         <ChevronRightIcon
-          size={14}
+          size={12}
           className={`${styles["chevron"]} ${
             expanded ? styles["chevron-open"] : ""
           }`}
         />
-        <span
-          className={`${styles["status-dot"]} ${styles[`dot-${status}`] || ""}`}
-          aria-hidden="true"
-        />
-        <PlugIcon size={13} className={styles["plug-icon"]} />
-        <span className={styles["tool-name"]}>
-          <strong>{serverLabel}</strong>
-          <span className={styles["sep"]}>/</span>
-          <span>{toolLabel}</span>
+
+        <span className={`${styles["step-icon-box"]} ${badgeIconClass}`}>
+          <IconComp size={12} />
         </span>
-        <span
-          className={`${styles["status-badge"]} ${styles[`badge-${status}`] || ""}`}
-        >
-          {statusText}
+
+        <span className={styles["tool-summary"]}>
+          <strong className={styles["tool-verb"]}>{verb}</strong>
+          {detail && (
+            <span
+              className={`${styles["tool-detail"]} ${
+                isThought ? styles["detail-thought"] : styles["detail-mono"]
+              }`}
+            >
+              {isThought ? `· ${detail}` : detail}
+            </span>
+          )}
         </span>
+
+        {!isThought && (
+          <span className={styles["row-right"]}>
+            {durationLabel && (
+              <span className={styles["duration-text"]}>{durationLabel}</span>
+            )}
+            <span
+              className={`${styles["status-badge"]} ${
+                styles[`badge-${status}`] || styles["badge-done"]
+              }`}
+            >
+              {badgeText}
+            </span>
+          </span>
+        )}
       </button>
 
       {status === "approval" && (
         <div className={styles["approval-bar"]}>
           <span className={styles["approval-hint"]}>
-            Allow Antaryami to run this MCP tool?
+            Allow Antaryami to run {verb}?
           </span>
           <div className={styles["approval-actions"]}>
             <button
@@ -80,7 +177,7 @@ const AgentToolCallCard = ({ toolCall, onApprove, onReject }) => {
               className={styles["reject-btn"]}
               onClick={() => onReject?.()}
             >
-              <CloseIcon size={13} />
+              <CloseIcon size={12} />
               <span>Deny</span>
             </button>
             <button
@@ -88,7 +185,7 @@ const AgentToolCallCard = ({ toolCall, onApprove, onReject }) => {
               className={styles["approve-btn"]}
               onClick={() => onApprove?.()}
             >
-              <CheckIcon size={13} />
+              <CheckIcon size={12} />
               <span>Allow & Run</span>
             </button>
           </div>
@@ -106,7 +203,11 @@ const AgentToolCallCard = ({ toolCall, onApprove, onReject }) => {
           {(toolCall.output || toolCall.error) && (
             <div className={styles["body-section"]}>
               <span className={styles["body-label"]}>
-                {toolCall.error ? "Error" : "Result"}
+                {isThought
+                  ? "Reasoning Summary"
+                  : toolCall.error
+                  ? "Error"
+                  : "Output"}
               </span>
               <pre className={toolCall.error ? styles["error-pre"] : ""}>
                 {toolCall.error || toolCall.output}

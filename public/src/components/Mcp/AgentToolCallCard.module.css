@@ -1,20 +1,17 @@
 .tool-card {
   width: 100%;
-  margin-bottom: 6px;
-  border-radius: 12px;
-  border: 1px solid var(--border-subtle);
-  background-color: var(--glass-bg);
-  overflow: hidden;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.tool-card:hover {
-  border-color: var(--border-strong);
+  background: transparent;
+  border: none;
+  margin: 0;
+  padding: 0;
 }
 
 .tool-card-approval {
-  border-color: rgba(245, 158, 11, 0.52);
-  background: rgba(245, 158, 11, 0.06);
+  margin: 4px 0;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 158, 11, 0.36);
+  background: rgba(245, 158, 11, 0.05);
+  padding: 4px 8px;
 }
 
 .tool-row {
@@ -22,102 +19,165 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 11px;
+  padding: 3.5px 2px;
   border: none;
   background: transparent;
   color: var(--chat-font-color);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
+  line-height: 1.35;
   cursor: pointer;
   text-align: left;
+  border-radius: 7px;
+  transition: background-color 0.16s ease, opacity 0.16s ease;
+}
+
+.tool-row:hover {
+  background-color: var(--help-hover-bg);
 }
 
 .chevron {
   color: var(--show-more-font-color);
+  opacity: 0.55;
   flex-shrink: 0;
-  transition: transform 0.2s ease;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.tool-row:hover .chevron {
+  opacity: 0.9;
 }
 
 .chevron-open {
   transform: rotate(90deg);
+  opacity: 0.9;
 }
 
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+.step-icon-box {
+  width: 19px;
+  height: 19px;
+  min-width: 19px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  background: #34d399;
 }
 
-.dot-running,
-.dot-approval {
-  background: #f59e0b;
-  animation: toolPulse 1.2s ease-in-out infinite;
+.icon-thought {
+  background: rgba(96, 165, 250, 0.15);
+  color: #60a5fa;
 }
 
-.dot-error,
-.dot-rejected {
-  background: #f87171;
+.icon-mcp {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
 }
 
-@keyframes toolPulse {
+.icon-builtin {
+  background: rgba(167, 139, 250, 0.16);
+  color: #c4b5fd;
+}
+
+.icon-running {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  animation: stepPulse 1.15s ease-in-out infinite;
+}
+
+.icon-error {
+  background: rgba(248, 113, 113, 0.16);
+  color: #f87171;
+}
+
+@keyframes stepPulse {
   0%,
   100% {
     opacity: 1;
-    transform: scale(1);
   }
   50% {
-    opacity: 0.45;
-    transform: scale(0.8);
+    opacity: 0.48;
   }
 }
 
-.plug-icon {
-  color: var(--userprompt-text-span-color);
-  flex-shrink: 0;
-}
-
-.tool-name {
+.tool-summary {
   flex: 1;
   min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 5px;
+  align-items: baseline;
+  gap: 7px;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.tool-name strong {
+.tool-verb {
+  font-size: 13px;
   font-weight: 600;
   color: var(--logo-font-color);
+  flex-shrink: 0;
 }
 
-.sep {
-  opacity: 0.45;
+.tool-detail {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--show-more-font-color);
+  opacity: 0.78;
+}
+
+.detail-thought {
+  font-size: 12.5px;
+}
+
+.detail-mono {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.8px;
+}
+
+.row-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.duration-text {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
+  color: var(--show-more-font-color);
+  opacity: 0.72;
 }
 
 .status-badge {
-  font-size: 10.5px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10.8px;
   font-weight: 600;
   padding: 2px 7px;
-  border-radius: 999px;
-  background-color: var(--prompt-bg);
-  border: 1px solid var(--border-subtle);
-  color: var(--show-more-font-color);
+  border-radius: 6px;
+  border: none;
   flex-shrink: 0;
+}
+
+.badge-done {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+
+.badge-running {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+}
+
+.badge-approval {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
 }
 
 .badge-error,
 .badge-rejected {
+  background: rgba(248, 113, 113, 0.16);
   color: #f87171;
-  border-color: rgba(248, 113, 113, 0.35);
-}
-
-.badge-approval {
-  color: #fbbf24;
-  border-color: rgba(251, 191, 36, 0.38);
 }
 
 .approval-bar {
@@ -126,8 +186,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 8px 11px;
-  border-top: 1px solid var(--border-subtle);
+  padding: 7px 4px 4px 28px;
 }
 
 .approval-hint {
@@ -147,7 +206,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 11px;
+  padding: 4px 10px;
   border-radius: 999px;
   font-family: inherit;
   font-size: 11.5px;
@@ -168,17 +227,19 @@
 }
 
 .tool-body {
-  padding: 8px 11px 10px;
-  border-top: 1px solid var(--border-subtle);
+  margin: 4px 0 6px 26px;
+  padding: 6px 0 6px 11px;
+  border-left: 2px solid var(--border-subtle);
+  background: transparent;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .body-section {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .body-label {
@@ -191,20 +252,40 @@
 
 .tool-body pre {
   margin: 0;
-  padding: 8px 10px;
-  border-radius: 9px;
-  background-color: var(--code-bg, rgba(10, 11, 18, 0.65));
+  padding: 7px 10px;
+  border-radius: 8px;
+  background-color: var(--glass-bg);
   border: 1px solid var(--border-subtle);
   font-family: "JetBrains Mono", monospace;
-  font-size: 11.5px;
-  line-height: 16px;
+  font-size: 11px;
+  line-height: 1.48;
   color: var(--chat-font-color);
   white-space: pre-wrap;
   word-break: break-word;
   max-height: 220px;
-  overflow-y: auto;
+  overflow: auto;
 }
 
 .error-pre {
-  color: #fca5a5;
+  color: #fca5a5 !important;
+  border-color: rgba(248, 113, 113, 0.3) !important;
+}
+
+@media (max-width: 520px) {
+  .tool-row {
+    gap: 6px;
+    font-size: 12.5px;
+  }
+
+  .tool-verb {
+    font-size: 12.5px;
+  }
+
+  .detail-mono {
+    font-size: 11px;
+  }
+
+  .tool-body {
+    margin-left: 16px;
+  }
 }

@@ -43,9 +43,11 @@ async function postChatTurn({
   mcpServers,
   approvalPolicy,
   toolContinuation,
+  onTraceUpdate,
 }) {
   const apiKey = process.env.REACT_APP_GEMINI_KEY;
   const url = `${SERVER_ENDPOINT}/gemini/api/chat`;
+  const wantsStream = mcpTools.length > 0 || Boolean(toolContinuation);
 
   const response = await fetch(url, {
     method: "POST",
@@ -61,6 +63,7 @@ async function postChatTurn({
       mcpTools,
       mcpServers,
       approvalPolicy,
+      ...(wantsStream ? { stream: true } : {}),
       ...(toolContinuation ? { toolContinuation } : {}),
     }),
   });
@@ -71,7 +74,59 @@ async function postChatTurn({
     throw error;
   }
 
-  return response.json();
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.includes("text/event-stream") || !response.body) {
+    return response.json();
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalData = null;
+
+  const processBlock = (block) => {
+    const dataLines = block
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).trimStart());
+    if (!dataLines.length) return;
+
+    const raw = dataLines.join("\n").trim();
+    if (!raw) return;
+
+    const evt = JSON.parse(raw);
+    if (evt.type === "trace" && Array.isArray(evt.toolCalls)) {
+      onTraceUpdate?.(evt.toolCalls);
+    } else if (evt.type === "tool_action" || evt.type === "final") {
+      finalData = evt;
+    } else if (evt.type === "error") {
+      const err = new Error(evt.message || "MCP execution error");
+      err.statusCode = evt.statusCode || 500;
+      throw err;
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (value) {
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split(/\r?\n\r?\n/);
+      buffer = blocks.pop() || "";
+      for (const block of blocks) {
+        processBlock(block);
+      }
+    }
+    if (done) break;
+  }
+
+  if (buffer.trim()) {
+    processBlock(buffer);
+  }
+
+  if (!finalData) {
+    throw new Error("Stream closed without response payload.");
+  }
+  return finalData;
 }
 
 async function runToolTurnLoop({
@@ -99,6 +154,8 @@ async function runToolTurnLoop({
       mcpServers,
       approvalPolicy,
       toolContinuation: continuation,
+      onTraceUpdate: (liveTrace) =>
+        dispatch(chatAction.updateLastChatTools({ toolCalls: liveTrace })),
     });
 
     if (!data?.requiresToolAction) {
@@ -166,6 +223,9 @@ async function runToolTurnLoop({
             serverId: call.serverId,
             serverName: call.serverName,
             toolName: call.toolName,
+            kind: call.kind,
+            actionLabel: call.actionLabel,
+            argPreview: call.argPreview,
             args: call.args,
             output: result.output,
             error: result.isError ? result.output : "",
@@ -178,6 +238,9 @@ async function runToolTurnLoop({
             serverId: call.serverId,
             serverName: call.serverName,
             toolName: call.toolName,
+            kind: call.kind,
+            actionLabel: call.actionLabel,
+            argPreview: call.argPreview,
             args: call.args,
             output: "",
             error: err?.message || "MCP execution failed",
@@ -291,6 +354,9 @@ export const resolvePendingMcpApproval = (approved) => {
         serverId: call.serverId,
         serverName: call.serverName,
         toolName: call.toolName,
+        kind: call.kind,
+        actionLabel: call.actionLabel,
+        argPreview: call.argPreview,
         args: call.args,
         rejected: true,
         output: "",
@@ -356,6 +422,9 @@ export const resolvePendingMcpApproval = (approved) => {
             serverId: call.serverId,
             serverName: call.serverName,
             toolName: call.toolName,
+            kind: call.kind,
+            actionLabel: call.actionLabel,
+            argPreview: call.argPreview,
             args: call.args,
             output: result.output,
             error: result.isError ? result.output : "",
@@ -368,6 +437,9 @@ export const resolvePendingMcpApproval = (approved) => {
             serverId: call.serverId,
             serverName: call.serverName,
             toolName: call.toolName,
+            kind: call.kind,
+            actionLabel: call.actionLabel,
+            argPreview: call.argPreview,
             args: call.args,
             output: "",
             error: err?.message || "MCP execution failed",

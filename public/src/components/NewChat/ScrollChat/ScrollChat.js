@@ -104,7 +104,9 @@ const ScrollChat = () => {
                 <div className={styles["thinking-skeleton"]}>
                   <span className={styles["thinking-label"]}>
                     {c?.toolCalls?.some((t) => t.status === "running")
-                      ? "Antaryami is running tools..."
+                      ? "Finishing response..."
+                      : c?.toolCalls?.length > 0
+                      ? "Synthesizing answer..."
                       : "Antaryami is thinking..."}
                   </span>
                   <div className={styles["shimmer-line"]} />

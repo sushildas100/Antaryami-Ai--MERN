@@ -2,6 +2,18 @@ import { ANTIGEM_THEMES } from "../theme/antigemThemes";
 import { uiAction } from "../store/ui-gemini";
 
 const NOTES_STORAGE_KEY = "antaryami_mcp_notes_v1";
+const WEB_CACHE_TTL_MS = 5 * 60 * 1000;
+const webToolCache = new Map();
+
+function stripWikiHtml(raw = "") {
+  return String(raw)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;|&apos;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 function loadNotes() {
   try {
@@ -106,23 +118,46 @@ export async function runBuiltinMcpTool(serverId, toolName, args = {}, dispatch)
     if (toolName === "wikipedia_search") {
       const query = String(args.query || "").trim();
       if (!query) throw new Error("Search query is required.");
-      const searchRes = await fetch(
-        `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(
+      const cacheKey = `wiki:${query.toLowerCase()}`;
+      const hit = webToolCache.get(cacheKey);
+      if (hit && Date.now() < hit.expiresAt) return hit.value;
+
+      const wikiRes = await fetch(
+        `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
           query
-        )}&limit=1&namespace=0&format=json&origin=*`
+        )}&srlimit=4&srprop=snippet&generator=search&gsrsearch=${encodeURIComponent(
+          query
+        )}&gsrlimit=2&prop=extracts&exintro=1&explaintext=1&exchars=1400&exlimit=2&redirects=1&format=json&origin=*`
       );
-      const [, titles] = await searchRes.json();
-      const bestTitle = titles?.[0] || query;
-      const sumRes = await fetch(
-        `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(
-          bestTitle.replace(/\s+/g, "_")
-        )}`
+      const wikiJson = await wikiRes.json();
+      const hits = Array.isArray(wikiJson?.query?.search)
+        ? wikiJson.query.search
+        : [];
+      const pages = Object.values(wikiJson?.query?.pages || {}).sort(
+        (a, b) => (a.index || 0) - (b.index || 0)
       );
-      if (!sumRes.ok) {
+      if (hits.length === 0 && pages.length === 0) {
         return `No Wikipedia article found for "${query}".`;
       }
-      const sumData = await sumRes.json();
-      return `${sumData.title}: ${sumData.extract || "No summary available."}`;
+
+      const extracts = pages
+        .filter((p) => p?.extract)
+        .map((p) => `## ${p.title}\n${String(p.extract).trim()}`);
+      const snippets = hits
+        .map((h, i) => `${i + 1}. ${h.title}: ${stripWikiHtml(h.snippet)}`)
+        .join("\n");
+      const out = [
+        extracts.join("\n\n"),
+        snippets ? `Search snippets:\n${snippets}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+
+      webToolCache.set(cacheKey, {
+        value: out,
+        expiresAt: Date.now() + WEB_CACHE_TTL_MS,
+      });
+      return out || `No summary available for "${query}".`;
     }
   }
 

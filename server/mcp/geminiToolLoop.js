@@ -1,8 +1,13 @@
 import { callServerTool } from "./mcpClient.js";
+import {
+  describeToolStep,
+  isServerBuiltinWebTool,
+  runServerBuiltinWebTool,
+} from "./builtinWebTools.js";
 
 const GEMINI_ENDPOINT =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
-const MAX_TOOL_HOPS = 6;
+const MAX_TOOL_HOPS = 5;
 
 const ALLOWED_TYPES = new Set([
   "STRING",
@@ -12,6 +17,22 @@ const ALLOWED_TYPES = new Set([
   "ARRAY",
   "OBJECT",
 ]);
+
+function formatDurationLabel(ms) {
+  if (!Number.isFinite(ms) || ms < 1000) {
+    return `${Math.max(1, Math.round(ms || 0))}ms`;
+  }
+  return `${(ms / 1000).toFixed(1)}s`;
+}
+
+function summarizeThoughtText(raw = "") {
+  const cleaned = String(raw || "")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return "Analyzed prompt and planned response";
+  return cleaned.length > 78 ? `${cleaned.slice(0, 75)}...` : cleaned;
+}
 
 function mapGeminiType(rawType) {
   if (Array.isArray(rawType)) {
@@ -135,16 +156,34 @@ function normalizeHistoryToV1Beta(history = []) {
   }));
 }
 
-async function callGeminiV1Beta({ apiKey, contents, declarations }) {
+async function callGeminiV1Beta({ apiKey, contents, declarations, useThinking = true }) {
   const payload = {
     contents,
     systemInstruction: {
       parts: [
         {
-          text: "You are Antaryami, created by Sushil Kumar Das. You have active MCP tools attached. When a user request benefits from live data, notes, calculations, themes, mascot reactions, documentation, or connected external services, invoke the appropriate MCP function call and summarize tool results clearly in your final response.",
+          text: [
+            "You are Antaryami, created by Sushil Kumar Das.",
+            "You have MCP tools attached. Be fast, decisive, and efficient:",
+            "1. Only invoke tools when live data, lookup verification, calculations, time/weather, notes, theme changes, Beep reactions, or external MCP services are genuinely needed.",
+            "2. When using wikipedia_search, issue ONE clear, direct search query (e.g., 'Chief Minister of Odisha' rather than chaining multiple redundant searches). Wikipedia returns top extracts and search snippets together in one call.",
+            "3. When multiple distinct facts are requested, invoke independent tool calls together in parallel in a single turn.",
+            "4. Give a clear, direct final answer as soon as you have the facts.",
+          ].join("\n"),
         },
       ],
     },
+    generationConfig: useThinking
+      ? {
+          temperature: 0.4,
+          thinkingConfig: {
+            thinkingBudget: 512,
+            includeThoughts: true,
+          },
+        }
+      : {
+          temperature: 0.4,
+        },
   };
 
   if (declarations.length > 0) {
@@ -160,13 +199,27 @@ async function callGeminiV1Beta({ apiKey, contents, declarations }) {
 
   const data = await res.json();
   if (!res.ok || data?.error) {
-    const err = new Error(
-      data?.error?.message || `Gemini API error (${res.status})`
-    );
+    const msg = data?.error?.message || `Gemini API error (${res.status})`;
+    if (useThinking && res.status === 400 && /thinking/i.test(msg)) {
+      return callGeminiV1Beta({
+        apiKey,
+        contents,
+        declarations,
+        useThinking: false,
+      });
+    }
+    const err = new Error(msg);
     err.statusCode = res.status || 500;
     throw err;
   }
   return data;
+}
+
+function stableArgsKey(fnName, args = {}) {
+  const keys = Object.keys(args || {}).sort();
+  const ordered = {};
+  for (const k of keys) ordered[k] = args[k];
+  return `${fnName}:${JSON.stringify(ordered)}`;
 }
 
 export async function runGeminiWithMcp({
@@ -177,8 +230,10 @@ export async function runGeminiWithMcp({
   mcpServers = [],
   approvalPolicy = "auto",
   toolContinuation = null,
+  onProgress = null,
 }) {
   const { declarations, fnLookup } = buildToolRegistry(mcpTools, mcpServers);
+  const turnCache = new Map();
 
   let contents;
   let trace;
@@ -189,7 +244,10 @@ export async function runGeminiWithMcp({
       ? [...toolContinuation.trace]
       : [];
 
-    if (Array.isArray(toolContinuation.responses) && toolContinuation.responses.length > 0) {
+    if (
+      Array.isArray(toolContinuation.responses) &&
+      toolContinuation.responses.length > 0
+    ) {
       contents.push({
         role: "user",
         parts: toolContinuation.responses.map((r) => ({
@@ -203,12 +261,21 @@ export async function runGeminiWithMcp({
       });
 
       for (const r of toolContinuation.responses) {
+        const metaDesc = describeToolStep(
+          r.serverId,
+          r.serverName,
+          r.toolName,
+          r.args
+        );
         trace.push({
           id: r.id || `${r.fnName}_${Date.now()}`,
           fnName: r.fnName,
           serverId: r.serverId,
           serverName: r.serverName,
           toolName: r.toolName,
+          kind: r.kind || metaDesc.kind,
+          actionLabel: r.actionLabel || metaDesc.actionLabel,
+          argPreview: r.argPreview ?? metaDesc.argPreview,
           args: r.args || {},
           status: r.rejected ? "rejected" : r.error ? "error" : "done",
           output: r.output || "",
@@ -216,6 +283,7 @@ export async function runGeminiWithMcp({
           durationMs: r.durationMs || 0,
         });
       }
+      onProgress?.([...trace]);
     }
   } else {
     contents = [
@@ -226,14 +294,42 @@ export async function runGeminiWithMcp({
   }
 
   for (let hop = 0; hop < MAX_TOOL_HOPS; hop += 1) {
+    const hopStartedAt = Date.now();
     const response = await callGeminiV1Beta({ apiKey, contents, declarations });
+    const hopDurationMs = Date.now() - hopStartedAt;
     const candidate = response?.candidates?.[0];
     const parts = candidate?.content?.parts || [];
+
+    const thoughtText = parts
+      .filter((p) => p?.thought === true && typeof p?.text === "string")
+      .map((p) => p.text)
+      .join("\n")
+      .trim();
+
+    if (thoughtText) {
+      trace.push({
+        id: `thought_${hop}_${Date.now()}`,
+        fnName: "thought",
+        serverId: "gemini-2.5",
+        serverName: "Gemini 2.5",
+        toolName: "thought",
+        kind: "thought",
+        actionLabel: `Thought for ${formatDurationLabel(hopDurationMs)}`,
+        argPreview: summarizeThoughtText(thoughtText),
+        args: {},
+        status: "done",
+        output: thoughtText,
+        error: "",
+        durationMs: hopDurationMs,
+      });
+      onProgress?.([...trace]);
+    }
+
     const fnCalls = parts.filter((p) => p?.functionCall);
 
     if (fnCalls.length === 0) {
       const finalText = parts
-        .filter((p) => typeof p?.text === "string")
+        .filter((p) => typeof p?.text === "string" && p?.thought !== true)
         .map((p) => p.text)
         .join("\n")
         .trim();
@@ -251,17 +347,26 @@ export async function runGeminiWithMcp({
       parts,
     });
 
-    const needsClientExecutionOrApproval = fnCalls.some((part) => {
-      const meta = fnLookup.get(part.functionCall.name);
-      if (!meta) return true;
-      if (meta.transport === "builtin") return true;
-      if (approvalPolicy === "ask") return true;
-      return false;
-    });
+    const canExecuteOnServer = (meta) => {
+      if (!meta || approvalPolicy === "ask") return false;
+      if (isServerBuiltinWebTool(meta.serverId, meta.toolName)) return true;
+      return Boolean(meta.server && meta.transport !== "builtin");
+    };
 
-    if (needsClientExecutionOrApproval) {
+    const needsClientOrApproval = fnCalls.some(
+      (part) => !canExecuteOnServer(fnLookup.get(part.functionCall.name))
+    );
+
+    if (needsClientOrApproval) {
       const pendingCalls = fnCalls.map((part, idx) => {
         const meta = fnLookup.get(part.functionCall.name);
+        const args = part.functionCall.args || {};
+        const metaDesc = describeToolStep(
+          meta?.serverId || "unknown",
+          meta?.serverName || "MCP",
+          meta?.toolName || part.functionCall.name,
+          args
+        );
         return {
           id: `${part.functionCall.name}_${hop}_${idx}_${Date.now()}`,
           fnName: part.functionCall.name,
@@ -269,7 +374,10 @@ export async function runGeminiWithMcp({
           serverName: meta?.serverName || "MCP",
           transport: meta?.transport || "builtin",
           toolName: meta?.toolName || part.functionCall.name,
-          args: part.functionCall.args || {},
+          kind: metaDesc.kind,
+          actionLabel: metaDesc.actionLabel,
+          argPreview: metaDesc.argPreview,
+          args,
         };
       });
 
@@ -284,38 +392,65 @@ export async function runGeminiWithMcp({
       };
     }
 
-    // Execute all server-side MCP calls cleanly in parallel
+    // Build initial running entries so SSE UI displays them live
+    const runningEntries = fnCalls.map((part, idx) => {
+      const fnName = part.functionCall.name;
+      const args = part.functionCall.args || {};
+      const meta = fnLookup.get(fnName);
+      const metaDesc = describeToolStep(
+        meta?.serverId || "unknown",
+        meta?.serverName || "MCP",
+        meta?.toolName || fnName,
+        args
+      );
+      return {
+        id: `${fnName}_${hop}_${idx}_${Date.now()}`,
+        fnName,
+        serverId: meta?.serverId || "unknown",
+        serverName: meta?.serverName || "MCP",
+        toolName: meta?.toolName || fnName,
+        kind: metaDesc.kind,
+        actionLabel: metaDesc.actionLabel,
+        argPreview: metaDesc.argPreview,
+        args,
+        status: "running",
+        output: "",
+        error: "",
+        durationMs: 0,
+      };
+    });
+    onProgress?.([...trace, ...runningEntries]);
+
+    // Execute all server-side calls (web builtins + HTTP/SSE/Stdio MCPs) cleanly in parallel
     const settled = await Promise.all(
       fnCalls.map(async (part, idx) => {
-        const fnName = part.functionCall.name;
-        const args = part.functionCall.args || {};
-        const meta = fnLookup.get(fnName);
-        const callId = `${fnName}_${hop}_${idx}_${Date.now()}`;
+        const base = runningEntries[idx];
+        const meta = fnLookup.get(base.fnName);
+        const cacheKey = stableArgsKey(base.fnName, base.args);
 
-        if (!meta?.server) {
+        if (turnCache.has(cacheKey)) {
+          const cached = turnCache.get(cacheKey);
           return {
-            id: callId,
-            fnName,
-            serverId: meta?.serverId || "unknown",
-            serverName: meta?.serverName || "MCP",
-            toolName: meta?.toolName || fnName,
-            args,
-            status: "error",
-            output: "",
-            error: "MCP server configuration missing.",
-            durationMs: 0,
+            ...base,
+            status: cached.isError ? "error" : "done",
+            output: cached.text,
+            error: cached.isError ? cached.text : "",
+            durationMs: 1,
           };
         }
 
         try {
-          const result = await callServerTool(meta.server, meta.toolName, args);
+          let result;
+          if (isServerBuiltinWebTool(meta.serverId, meta.toolName)) {
+            result = await runServerBuiltinWebTool(meta.toolName, base.args);
+          } else if (meta?.server) {
+            result = await callServerTool(meta.server, meta.toolName, base.args);
+          } else {
+            throw new Error("MCP server configuration missing.");
+          }
+          turnCache.set(cacheKey, result);
           return {
-            id: callId,
-            fnName,
-            serverId: meta.serverId,
-            serverName: meta.serverName,
-            toolName: meta.toolName,
-            args,
+            ...base,
             status: result.isError ? "error" : "done",
             output: result.text,
             error: result.isError ? result.text : "",
@@ -323,12 +458,7 @@ export async function runGeminiWithMcp({
           };
         } catch (err) {
           return {
-            id: callId,
-            fnName,
-            serverId: meta.serverId,
-            serverName: meta.serverName,
-            toolName: meta.toolName,
-            args,
+            ...base,
             status: "error",
             output: "",
             error: err?.message || "MCP call failed.",
@@ -339,6 +469,8 @@ export async function runGeminiWithMcp({
     );
 
     trace.push(...settled);
+    onProgress?.([...trace]);
+
     contents.push({
       role: "user",
       parts: settled.map((item) => ({
