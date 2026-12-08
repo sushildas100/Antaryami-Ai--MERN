@@ -363,6 +363,8 @@ import { chatHistory } from "../model/chatHistory.js";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { Error } from "mongoose";
 import fetch from 'node-fetch';
+import { discoverServer, callServerTool } from "../mcp/mcpClient.js";
+import { runGeminiWithMcp } from "../mcp/geminiToolLoop.js";
 
 export const getGeminiHome = (req, res, next) => {
   res.status(200).json({ message: "Welcome to Antaryami Ai developed by Sushil Kumar Das in Odisha, India." });
@@ -394,6 +396,10 @@ export const postGemini = async (req, res, next) => {
   const query = String(req.body.userInput);
   const previousChat = req.body.previousChat;
   const chatHistoryId = req.body.chatHistoryId;
+  const mcpTools = Array.isArray(req.body.mcpTools) ? req.body.mcpTools : [];
+  const mcpServers = Array.isArray(req.body.mcpServers) ? req.body.mcpServers : [];
+  const approvalPolicy = req.body.approvalPolicy || "auto";
+  const toolContinuation = req.body.toolContinuation || null;
 
   let history = [
     {
@@ -519,69 +525,60 @@ export const postGemini = async (req, res, next) => {
   if (previousChat.length > 0) history = [...history, ...previousChat];
 
   let text;
+  let toolCalls = [];
   let newChatHistoryId;
   let chatId;
 
-  const genAi = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+  const persistAndRespond = (responseText, finalToolCalls = []) => {
+    text = responseText;
+    toolCalls = finalToolCalls;
 
-  const model = genAi.getGenerativeModel({ model: "gemini-2.5-flash" });
+    if (!text || text.length < 1) {
+      const error = new Error("result not found");
+      error.statusCode = 403;
+      throw error;
+    }
 
-  const chats = model.startChat({
-    history: history,
-  });
+    const messagePayload = {
+      user: query,
+      gemini: text,
+      ...(toolCalls.length > 0 ? { toolCalls } : {}),
+    };
 
-  chats
-    .sendMessage(query)
-    .then((result) => {
-      return result.response;
-    })
-    .then((response) => {
-      text = response.text();
+    const saveChatPromise =
+      chatHistoryId.length < 5
+        ? new chatHistory({
+            user: req.user._id,
+            title: query,
+          }).save()
+        : chatHistory.findById(chatHistoryId);
 
-      if (text.length < 5) {
-        const error = new Error("result not found");
-        error.statusCode = 403;
-        throw error;
-      }
+    return saveChatPromise
+      .then((chatHistoryDoc) => {
+        if (!chatHistoryDoc) {
+          const error = new Error("Chat History not found");
+          error.statusCode = 403;
+          throw error;
+        }
 
-      if (chatHistoryId.length < 5) {
-        const newChatHistory = new chatHistory({
-          user: req.user._id,
-          title: query,
-        });
+        newChatHistoryId = chatHistoryDoc._id;
 
-        return newChatHistory.save();
-      } else {
-        return chatHistory.findById(chatHistoryId);
-      }
-    })
-    .then((chatHistory) => {
-      if (!chatHistory) {
-        const error = new Error("Chat History not found");
-        error.statusCode = 403;
-        throw error;
-      }
-
-      newChatHistoryId = chatHistory._id;
-
-      if (chatHistoryId.length < 5) {
-        const newChat = new chat({
-          chatHistory: newChatHistoryId,
-          messages: [
-            {
-              sender: req.user._id,
-              message: {
-                user: query,
-                gemini: text,
+        if (chatHistoryId.length < 5) {
+          const newChat = new chat({
+            chatHistory: newChatHistoryId,
+            messages: [
+              {
+                sender: req.user._id,
+                message: messagePayload,
               },
-            },
-          ],
-        });
+            ],
+          });
 
-        return newChat.save();
-      } else {
+          return newChat.save();
+        }
+
         return chat
-          .findOne({ chatHistory: chatHistory._id })
+          .findOne({ chatHistory: chatHistoryDoc._id })
           .then((chatData) => {
             if (!chatData) {
               const error = new Error("no chat found");
@@ -591,75 +588,112 @@ export const postGemini = async (req, res, next) => {
 
             chatData.messages.push({
               sender: req.user._id,
-              message: {
-                user: query,
-                gemini: text,
-              },
+              message: messagePayload,
             });
 
             return chatData.save();
           });
-      }
-    })
-    .then((result) => {
-      chatId = result._id;
+      })
+      .then((result) => {
+        chatId = result._id;
 
-      if (!result) {
-        throw new Error("Server Error");
-      }
+        if (!result) {
+          throw new Error("Server Error");
+        }
 
-      if (chatHistoryId.length < 5) {
-        return chatHistory.findById(newChatHistoryId).then((chatHistory) => {
-          if (!chatHistory) {
-            const error = new Error("Chat History not found");
-            error.statusCode = 403;
-            throw error;
-          }
+        if (chatHistoryId.length < 5) {
+          return chatHistory.findById(newChatHistoryId).then((chatHistoryDoc) => {
+            if (!chatHistoryDoc) {
+              const error = new Error("Chat History not found");
+              error.statusCode = 403;
+              throw error;
+            }
 
-          chatHistory.chat = chatId;
-          return chatHistory.save();
-        });
-      } else {
+            chatHistoryDoc.chat = chatId;
+            return chatHistoryDoc.save();
+          });
+        }
         return true;
-      }
-    })
-    .then((result) => {
-      if (!result) {
-        throw new Error("Server Error");
-      }
+      })
+      .then((result) => {
+        if (!result) {
+          throw new Error("Server Error");
+        }
 
-      return user.findById(req.user._id);
-    })
-    .then((userData) => {
-      if (!userData) {
-        const error = new Error("No user found");
-        error.statusCode = 403;
-        throw error;
-      }
+        return user.findById(req.user._id);
+      })
+      .then((userData) => {
+        if (!userData) {
+          const error = new Error("No user found");
+          error.statusCode = 403;
+          throw error;
+        }
 
-      if (chatHistoryId.length < 5) {
-        userData.chatHistory.push(newChatHistoryId);
-      }
-      if (req.auth === "noauth") {
-        userData.currentLimit += 1;
-      }
-      return userData.save();
-    })
-    .then((result) => {
-      if (!result) {
-        throw new Error("Server Error");
-      }
+        if (chatHistoryId.length < 5) {
+          userData.chatHistory.push(newChatHistoryId);
+        }
+        if (req.auth === "noauth") {
+          userData.currentLimit += 1;
+        }
+        return userData.save();
+      })
+      .then((result) => {
+        if (!result) {
+          throw new Error("Server Error");
+        }
 
-      b += 1;
+        b += 1;
+        console.log("new chat ", b);
 
-      console.log("new chat ", b);
-
-      res.status(200).json({
-        user: query,
-        gemini: text,
-        chatHistoryId: newChatHistoryId || chatHistoryId,
+        res.status(200).json({
+          user: query,
+          gemini: text,
+          toolCalls,
+          chatHistoryId: newChatHistoryId || chatHistoryId,
+        });
       });
+  };
+
+  if (mcpTools.length > 0 || toolContinuation) {
+    return runGeminiWithMcp({
+      apiKey: process.env.GEMINI_API_KEY,
+      history,
+      query,
+      mcpTools,
+      mcpServers,
+      approvalPolicy,
+      toolContinuation,
     })
+      .then((mcpResult) => {
+        if (!mcpResult.done) {
+          return res.status(200).json({
+            requiresToolAction: true,
+            pendingCalls: mcpResult.pendingCalls,
+            continuation: mcpResult.continuation,
+            toolCalls: mcpResult.toolCalls || [],
+          });
+        }
+        return persistAndRespond(mcpResult.text, mcpResult.toolCalls || []);
+      })
+      .catch((err) => {
+        if (!err.statusCode) {
+          err.statusCode = 500;
+        }
+        next(err);
+      });
+  }
+
+  const genAi = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+  const model = genAi.getGenerativeModel({ model: "gemini-2.5-flash" });
+
+  const chats = model.startChat({
+    history: history,
+  });
+
+  chats
+    .sendMessage(query)
+    .then((result) => result.response)
+    .then((response) => persistAndRespond(response.text(), []))
     .catch((err) => {
       if (!err.statusCode) {
         err.statusCode = 500;
@@ -814,4 +848,38 @@ export const updateLocation = (req, res, next) => {
       }
       next(error);
     });
+};
+
+export const discoverMcpController = async (req, res) => {
+  try {
+    const serverConfig = req.body?.server || req.body;
+    if (!serverConfig) {
+      return res.status(400).json({ message: "Server configuration required." });
+    }
+    const result = await discoverServer(serverConfig);
+    return res.status(200).json(result);
+  } catch (err) {
+    return res.status(400).json({
+      status: "error",
+      message: err?.message || "Failed to connect to MCP server.",
+    });
+  }
+};
+
+export const callMcpToolController = async (req, res) => {
+  try {
+    const { server, toolName, args } = req.body || {};
+    if (!server || !toolName) {
+      return res
+        .status(400)
+        .json({ message: "Server config and toolName are required." });
+    }
+    const result = await callServerTool(server, toolName, args || {});
+    return res.status(200).json(result);
+  } catch (err) {
+    return res.status(400).json({
+      isError: true,
+      text: err?.message || "MCP tool execution failed.",
+    });
+  }
 };

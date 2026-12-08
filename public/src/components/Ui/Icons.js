@@ -282,3 +282,58 @@ export const StopIcon = ({ size = 14, className = "" }) => (
     <rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor" stroke="none" />
   </svg>
 );
+
+export const PlugIcon = ({ size = 16, className = "" }) => (
+  <svg {...baseProps} width={size} height={size} className={className}>
+    <path d="M12 22v-5" />
+    <path d="M9 8V2" />
+    <path d="M15 8V2" />
+    <path d="M18 8v5a6 6 0 0 1-12 0V8Z" />
+  </svg>
+);
+
+export const TerminalIcon = ({ size = 15, className = "" }) => (
+  <svg {...baseProps} width={size} height={size} className={className}>
+    <polyline points="4 17 10 11 4 5" />
+    <line x1="12" y1="19" x2="20" y2="19" />
+  </svg>
+);
+
+export const GlobeIcon = ({ size = 15, className = "" }) => (
+  <svg {...baseProps} width={size} height={size} className={className}>
+    <circle cx="12" cy="12" r="10" />
+    <line x1="2" y1="12" x2="22" y2="12" />
+    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+  </svg>
+);
+
+export const TrashIcon = ({ size = 15, className = "" }) => (
+  <svg {...baseProps} width={size} height={size} className={className}>
+    <polyline points="3 6 5 6 21 6" />
+    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+    <path d="M10 11v6" />
+    <path d="M14 11v6" />
+    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+  </svg>
+);
+
+export const RefreshIcon = ({ size = 15, className = "" }) => (
+  <svg {...baseProps} width={size} height={size} className={className}>
+    <polyline points="23 4 23 10 17 10" />
+    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+  </svg>
+);
+
+export const StoreIcon = ({ size = 16, className = "" }) => (
+  <svg {...baseProps} width={size} height={size} className={className}>
+    <path d="M3 9l1.5-5h15L21 9" />
+    <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+    <path d="M5 12v8h14v-8" />
+  </svg>
+);
+
+export const ChevronRightIcon = ({ size = 15, className = "" }) => (
+  <svg {...baseProps} width={size} height={size} className={className}>
+    <polyline points="9 18 15 12 9 6" />
+  </svg>
+);

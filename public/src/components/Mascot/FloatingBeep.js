@@ -158,7 +158,9 @@ const FloatingBeep = () => {
     };
     const onBeepAction = (e) => {
       const action = e?.detail?.action;
+      const message = e?.detail?.message;
       if (action) sim.remote(action);
+      if (message) sim.say(String(message), 3.2);
     };
 
     window.addEventListener("pointermove", onGlobalPointerMove, { passive: true });

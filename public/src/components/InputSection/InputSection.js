@@ -1,6 +1,8 @@
 import styles from "./InputSection.module.css";
 import { sendChatData } from "../../store/chat-action";
 import { chatAction } from "../../store/chat";
+import { mcpAction } from "../../store/mcp";
+import { collectActiveGeminiTools } from "../../mcp/mcpRuntime";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -9,6 +11,7 @@ import {
   CheckIcon,
   CloseIcon,
   MicIcon,
+  PlugIcon,
 } from "../Ui/Icons";
 import { useVoiceDictation } from "../../voice/useVoiceDictation";
 
@@ -29,6 +32,10 @@ const InputSection = () => {
   const previousChat = useSelector((state) => state.chat.previousChat);
   const chatHistoryId = useSelector((state) => state.chat.chatHistoryId);
   const suggestPrompt = useSelector((state) => state.chat.suggestPrompt);
+  const mcpServers = useSelector((state) => state.mcp.servers);
+  const { mcpTools } = collectActiveGeminiTools(mcpServers);
+  const activeMcpToolCount = mcpTools.length;
+  const activeMcpServerCount = mcpServers.filter((s) => s.enabled !== false).length;
 
   const dictation = useVoiceDictation({
     getCurrentText: () => userInputRef.current,
@@ -186,6 +193,22 @@ const InputSection = () => {
                 <span className={styles["composer-badge"]}>
                   <span>Antaryami 2.0</span>
                 </span>
+                <button
+                  type="button"
+                  onClick={() => dispatch(mcpAction.toggleModal())}
+                  className={`${styles["mcp-pill"]} ${
+                    activeMcpToolCount > 0 ? styles["mcp-pill-active"] : ""
+                  }`}
+                  title="Manage MCP servers & agent tools"
+                >
+                  <PlugIcon size={12} />
+                  <span>
+                    MCP{" "}
+                    {activeMcpToolCount > 0
+                      ? `· ${activeMcpServerCount}/${activeMcpToolCount}`
+                      : "· Off"}
+                  </span>
+                </button>
                 <span className={styles["shortcut-hint"]}>
                   Enter to send · Shift+Enter for new line
                 </span>

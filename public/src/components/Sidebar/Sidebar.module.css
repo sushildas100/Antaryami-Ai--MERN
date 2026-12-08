@@ -607,7 +607,8 @@
 
 .gear-icon,
 .palette-icon,
-.activity-icon {
+.activity-icon,
+.mcp-icon {
   flex-shrink: 0;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -620,8 +621,22 @@
   transform: rotate(-14deg) scale(1.08);
 }
 
-.utility-btn:hover .activity-icon {
+.utility-btn:hover .activity-icon,
+.utility-btn:hover .mcp-icon {
   transform: scale(1.1);
+}
+
+.mcp-count-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.14);
+  border: 1px solid rgba(129, 140, 248, 0.32);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--logo-font-color);
+  white-space: nowrap;
 }
 
 .theme-preview-chip {

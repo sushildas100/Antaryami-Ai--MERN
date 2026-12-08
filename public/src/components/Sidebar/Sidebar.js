@@ -4,6 +4,8 @@ import { useSelector, useDispatch } from "react-redux";
 import { uiAction } from "../../store/ui-gemini";
 import { useEffect, useState } from "react";
 import { chatAction } from "../../store/chat";
+import { mcpAction } from "../../store/mcp";
+import { collectActiveGeminiTools } from "../../mcp/mcpRuntime";
 import { Link, useNavigate } from "react-router-dom";
 // import { autoDetectLocation } from "../../store/user-action";
 import { getThemeById } from "../../theme/antigemThemes";
@@ -17,6 +19,7 @@ import {
   MessageIcon,
   MoonIcon,
   PaletteIcon,
+  PlugIcon,
   PlusIcon,
   SearchIcon,
   SettingsIcon,
@@ -33,6 +36,9 @@ const Sidebar = () => {
   const themeMode = useSelector((state) => state.ui.themeMode);
   const lightThemeId = useSelector((state) => state.ui.lightThemeId);
   const darkThemeId = useSelector((state) => state.ui.darkThemeId);
+  const mcpServers = useSelector((state) => state.mcp.servers);
+  const mcpToolCount = collectActiveGeminiTools(mcpServers).mcpTools.length;
+  const mcpServerCount = mcpServers.filter((s) => s.enabled !== false).length;
   const isBeepEnabled = useSelector((state) => state.ui.isBeepEnabled);
   const isRealTimeResponse = useSelector(
     (state) => state.ui.isRealTimeResponse
@@ -83,6 +89,13 @@ const Sidebar = () => {
 
   const themesHandler = (e) => {
     dispatch(uiAction.toggleThemeGallery());
+    if (e.view && e.view.innerWidth <= 960) {
+      dispatch(uiAction.toggleSideBar());
+    }
+  };
+
+  const mcpHandler = (e) => {
+    dispatch(mcpAction.toggleModal());
     if (e.view && e.view.innerWidth <= 960) {
       dispatch(uiAction.toggleSideBar());
     }
@@ -398,6 +411,23 @@ const Sidebar = () => {
             </button>
           )}
         </div>
+
+        <button
+          type="button"
+          className={styles["utility-btn"]}
+          onClick={mcpHandler}
+          data-tooltip="MCP Servers"
+        >
+          <span className={styles["utility-left"]}>
+            <PlugIcon size={18} className={styles["mcp-icon"]} />
+            {isSidebarLong && <span>MCP Servers</span>}
+          </span>
+          {isSidebarLong && (
+            <span className={styles["mcp-count-chip"]}>
+              {mcpServerCount} · {mcpToolCount}
+            </span>
+          )}
+        </button>
 
         <button
           type="button"

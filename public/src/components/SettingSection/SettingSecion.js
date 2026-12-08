@@ -2,6 +2,8 @@ import styles from "./SettingSection.module.css";
 import ToggleButton from "./ToggleButton";
 import { useSelector, useDispatch } from "react-redux";
 import { uiAction } from "../../store/ui-gemini";
+import { mcpAction } from "../../store/mcp";
+import { collectActiveGeminiTools } from "../../mcp/mcpRuntime";
 import { BEEP_PALETTES } from "../Mascot/beepSim";
 import { ANTIGEM_THEMES, getThemeById } from "../../theme/antigemThemes";
 import {
@@ -11,6 +13,7 @@ import {
   LinkIcon,
   MoonIcon,
   PaletteIcon,
+  PlugIcon,
   SunIcon,
 } from "../Ui/Icons";
 
@@ -24,6 +27,10 @@ const SettingSection = () => {
   const isSettingsShow = useSelector((state) => state.ui.isSettingsShow);
   const isBeepEnabled = useSelector((state) => state.ui.isBeepEnabled);
   const beepPalette = useSelector((state) => state.ui.beepPalette);
+  const mcpServers = useSelector((state) => state.mcp.servers);
+  const mcpApprovalPolicy = useSelector((state) => state.mcp.approvalPolicy);
+  const mcpToolCount = collectActiveGeminiTools(mcpServers).mcpTools.length;
+  const mcpServerCount = mcpServers.filter((s) => s.enabled !== false).length;
 
   const activeTheme = getThemeById(
     themeMode ? darkId : lightId,
@@ -49,6 +56,11 @@ const SettingSection = () => {
   const openThemesGallery = () => {
     dispatch(uiAction.toggleSettings());
     dispatch(uiAction.toggleThemeGallery());
+  };
+
+  const openMcpModal = () => {
+    dispatch(uiAction.toggleSettings());
+    dispatch(mcpAction.toggleModal());
   };
 
   const settingShow = isSettingsShow ? "settngs-show" : "settings-hide";
@@ -106,6 +118,19 @@ const SettingSection = () => {
             background: `linear-gradient(135deg, ${activeTheme.bg} 45%, ${activeTheme.primary} 100%)`,
           }}
         />
+      </div>
+
+      <div className={styles["theme"]} onClick={openMcpModal}>
+        <span className={styles["option-icon"]}>
+          <PlugIcon size={17} />
+        </span>
+        <div className={styles["theme-label-wrap"]}>
+          <p>MCP Servers</p>
+          <span className={styles["theme-sub"]}>
+            {mcpServerCount} active · {mcpToolCount} tools ·{" "}
+            {mcpApprovalPolicy === "ask" ? "Ask first" : "Auto-run"}
+          </span>
+        </div>
       </div>
 
       <div className={styles["public-link"]}>

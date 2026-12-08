@@ -2,11 +2,12 @@ import styles from "./ScrollChat.module.css";
 import { useSelector, useDispatch } from "react-redux";
 import React, { useRef, useEffect, Fragment } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { getChat } from "../../../store/chat-action";
+import { getChat, resolvePendingMcpApproval } from "../../../store/chat-action";
 import ReplyByGemini from "./ReplyByGemini";
 import NewChatByGemini from "./NewChatGemini";
 import CopyBtn from "../../Ui/CopyBtn";
 import SpeakBtn from "../../Ui/SpeakBtn";
+import AgentToolCallCard from "../../Mcp/AgentToolCallCard";
 import { SparkleIcon, UserAvatarIcon } from "../../Ui/Icons";
 import "./ScrollChatModule.css";
 
@@ -86,23 +87,40 @@ const ScrollChat = () => {
             </div>
 
             <div className={styles["ai-body"]}>
+              {Array.isArray(c?.toolCalls) && c.toolCalls.length > 0 && (
+                <div className={styles["tool-calls-list"]}>
+                  {c.toolCalls.map((tc, idx) => (
+                    <AgentToolCallCard
+                      key={tc.id || `${c?.id}-tool-${idx}`}
+                      toolCall={tc}
+                      onApprove={() => dispatch(resolvePendingMcpApproval(true))}
+                      onReject={() => dispatch(resolvePendingMcpApproval(false))}
+                    />
+                  ))}
+                </div>
+              )}
+
               {c?.isLoader === "yes" && !c?.gemini ? (
                 <div className={styles["thinking-skeleton"]}>
                   <span className={styles["thinking-label"]}>
-                    Antaryami is thinking...
+                    {c?.toolCalls?.some((t) => t.status === "running")
+                      ? "Antaryami is running tools..."
+                      : "Antaryami is thinking..."}
                   </span>
                   <div className={styles["shimmer-line"]} />
                   <div
                     className={`${styles["shimmer-line"]} ${styles["shimmer-short"]}`}
                   />
                 </div>
-              ) : c?.newChat &&
-                !c?.gemini.includes("```") &&
+              ) : c?.isLoader === "approval" && !c?.gemini ? null : c?.newChat &&
+                !c?.gemini?.includes("```") &&
                 lastElemetId === c?.id &&
                 realTimeResponse === "no" ? (
                 <ReplyByGemini gemini={loadText(c?.gemini)} />
               ) : (
-                <NewChatByGemini gemini={loadText(c?.gemini)} />
+                c?.gemini?.length > 0 && (
+                  <NewChatByGemini gemini={loadText(c?.gemini)} />
+                )
               )}
 
               {c?.gemini?.length > 0 && (

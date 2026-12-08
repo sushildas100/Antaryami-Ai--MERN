@@ -9,7 +9,7 @@ const PORT_NO = 3030;
 
 const app = express();
 
-app.use(express.json());
+app.use(express.json({ limit: "4mb" }));
 app.use(requestIp.mw());
 
 const originUrl = process.env.CLIENT_REDIRECT_URL;

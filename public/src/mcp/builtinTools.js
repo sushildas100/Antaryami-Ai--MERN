@@ -1,0 +1,221 @@
+import { ANTIGEM_THEMES } from "../theme/antigemThemes";
+import { uiAction } from "../store/ui-gemini";
+
+const NOTES_STORAGE_KEY = "antaryami_mcp_notes_v1";
+
+function loadNotes() {
+  try {
+    const raw = localStorage.getItem(NOTES_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveNotes(notes) {
+  try {
+    localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notes));
+  } catch {}
+}
+
+function safeEvalMath(expression) {
+  const expr = String(expression || "").trim();
+  if (!expr) throw new Error("Expression is required.");
+  const sanitized = expr
+    .replace(/\^/g, "**")
+    .replace(/\bpi\b/gi, "Math.PI")
+    .replace(/\be\b/g, "Math.E")
+    .replace(/\b(sqrt|sin|cos|tan|abs|round|floor|ceil|log|min|max)\b/gi, (m) =>
+      `Math.${m.toLowerCase()}`
+    );
+
+  // Only allow numbers, operators, whitespace, parens, commas, dots, and Math.* identifiers
+  const stripped = sanitized.replace(/Math\.(PI|E|sqrt|sin|cos|tan|abs|round|floor|ceil|log|min|max)/g, "");
+  if (/[^0-9+\-*/%().,\s*]/.test(stripped)) {
+    throw new Error("Unsupported characters in math expression.");
+  }
+  // eslint-disable-next-line no-new-func
+  const val = Function(`"use strict"; return (${sanitized});`)();
+  if (typeof val !== "number" || !Number.isFinite(val)) {
+    throw new Error("Expression did not produce a finite number.");
+  }
+  return String(val);
+}
+
+const WEATHER_CODES = {
+  0: "Clear sky",
+  1: "Mainly clear",
+  2: "Partly cloudy",
+  3: "Overcast",
+  45: "Foggy",
+  48: "Rime fog",
+  51: "Light drizzle",
+  61: "Light rain",
+  63: "Moderate rain",
+  65: "Heavy rain",
+  71: "Light snow",
+  80: "Rain showers",
+  95: "Thunderstorm",
+};
+
+export async function runBuiltinMcpTool(serverId, toolName, args = {}, dispatch) {
+  // 1. Web & Utilities
+  if (serverId === "antaryami-web") {
+    if (toolName === "calculate") {
+      const value = safeEvalMath(args.expression);
+      return `${args.expression} = ${value}`;
+    }
+
+    if (toolName === "get_current_time") {
+      const tz =
+        args.timeZone ||
+        Intl.DateTimeFormat().resolvedOptions().timeZone ||
+        "UTC";
+      const now = new Date();
+      const formatted = new Intl.DateTimeFormat("en-US", {
+        timeZone: tz,
+        dateStyle: "full",
+        timeStyle: "medium",
+      }).format(now);
+      return `Current time (${tz}): ${formatted}`;
+    }
+
+    if (toolName === "get_weather") {
+      const city = String(args.city || "").trim();
+      if (!city) throw new Error("City name is required.");
+      const geoRes = await fetch(
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+          city
+        )}&count=1&language=en&format=json`
+      );
+      const geoData = await geoRes.json();
+      const place = geoData?.results?.[0];
+      if (!place) {
+        return `Could not find weather coordinates for "${city}".`;
+      }
+      const wxRes = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m,weather_code&timezone=auto`
+      );
+      const wx = await wxRes.json();
+      const cur = wx?.current || {};
+      const cond = WEATHER_CODES[cur.weather_code] || "Current conditions";
+      return `${place.name}, ${place.country}: ${cond}, ${cur.temperature_2m}°C (feels like ${cur.apparent_temperature}°C), humidity ${cur.relative_humidity_2m}%, wind ${cur.wind_speed_10m} km/h.`;
+    }
+
+    if (toolName === "wikipedia_search") {
+      const query = String(args.query || "").trim();
+      if (!query) throw new Error("Search query is required.");
+      const searchRes = await fetch(
+        `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(
+          query
+        )}&limit=1&namespace=0&format=json&origin=*`
+      );
+      const [, titles] = await searchRes.json();
+      const bestTitle = titles?.[0] || query;
+      const sumRes = await fetch(
+        `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(
+          bestTitle.replace(/\s+/g, "_")
+        )}`
+      );
+      if (!sumRes.ok) {
+        return `No Wikipedia article found for "${query}".`;
+      }
+      const sumData = await sumRes.json();
+      return `${sumData.title}: ${sumData.extract || "No summary available."}`;
+    }
+  }
+
+  // 2. Notes & To-Dos
+  if (serverId === "antaryami-notes") {
+    const notes = loadNotes();
+    if (toolName === "create_note") {
+      const item = {
+        id: `note_${Date.now()}`,
+        title: String(args.title || "Untitled").trim(),
+        content: String(args.content || "").trim(),
+        createdAt: new Date().toISOString(),
+      };
+      notes.unshift(item);
+      saveNotes(notes);
+      return `Saved note "${item.title}" (${item.id}). Total notes: ${notes.length}.`;
+    }
+
+    if (toolName === "list_notes") {
+      if (notes.length === 0) return "No notes saved yet.";
+      return notes
+        .map((n, idx) => `${idx + 1}. [${n.title}] (${n.id}): ${n.content}`)
+        .join("\n");
+    }
+
+    if (toolName === "search_notes") {
+      const q = String(args.query || "").toLowerCase();
+      const hits = notes.filter(
+        (n) =>
+          n.title.toLowerCase().includes(q) ||
+          n.content.toLowerCase().includes(q)
+      );
+      if (!hits.length) return `No notes match "${args.query}".`;
+      return hits
+        .map((n) => `• ${n.title} (${n.id}): ${n.content}`)
+        .join("\n");
+    }
+
+    if (toolName === "delete_note") {
+      const q = String(args.query || "").toLowerCase();
+      const next = notes.filter(
+        (n) =>
+          n.id.toLowerCase() !== q && !n.title.toLowerCase().includes(q)
+      );
+      const removed = notes.length - next.length;
+      saveNotes(next);
+      return removed > 0
+        ? `Deleted ${removed} matching note(s).`
+        : `No note matched "${args.query}".`;
+    }
+  }
+
+  // 3. Theme Studio
+  if (serverId === "antaryami-theme") {
+    if (toolName === "list_themes") {
+      const darks = ANTIGEM_THEMES.filter((t) => t.dark)
+        .map((t) => t.name)
+        .join(", ");
+      const lights = ANTIGEM_THEMES.filter((t) => !t.dark)
+        .map((t) => t.name)
+        .join(", ");
+      return `Dark themes (${ANTIGEM_THEMES.filter((t) => t.dark).length}): ${darks}\nLight themes (${ANTIGEM_THEMES.filter((t) => !t.dark).length}): ${lights}`;
+    }
+
+    if (toolName === "set_theme") {
+      const q = String(args.themeName || "").trim().toLowerCase();
+      const match =
+        ANTIGEM_THEMES.find((t) => t.id.toLowerCase() === q) ||
+        ANTIGEM_THEMES.find((t) => t.name.toLowerCase() === q) ||
+        ANTIGEM_THEMES.find((t) => t.name.toLowerCase().includes(q));
+      if (!match) {
+        return `Theme "${args.themeName}" not found.`;
+      }
+      dispatch?.(uiAction.selectTheme({ theme: match }));
+      return `Applied theme "${match.name}" (${match.dark ? "Dark" : "Light"} mode).`;
+    }
+  }
+
+  // 4. Beep Companion
+  if (serverId === "antaryami-beep") {
+    if (toolName === "beep_react") {
+      const action = String(args.action || "wave").toLowerCase();
+      const message = args.message ? String(args.message) : "";
+      window.dispatchEvent(
+        new CustomEvent("antaryami:beep-action", {
+          detail: { action, message },
+        })
+      );
+      return `Triggered Beep action "${action}"${
+        message ? ` with message "${message}"` : ""
+      }.`;
+    }
+  }
+
+  throw new Error(`Unknown built-in tool: ${serverId}/${toolName}`);
+}

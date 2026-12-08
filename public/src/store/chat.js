@@ -31,9 +31,23 @@ const chatSlice = createSlice({
         user: action.payload.useInput.user,
         isLoader: action.payload.useInput.isLoader,
         gemini: action.payload.useInput.gemini,
+        toolCalls: action.payload.useInput.toolCalls || [],
         id: Math.random(),
         newChat: true,
       });
+    },
+    updateLastChatTools(state, action) {
+      const last = state.chats[state.chats.length - 1];
+      if (!last) return;
+      if (action.payload.toolCalls !== undefined) {
+        last.toolCalls = action.payload.toolCalls;
+      }
+      if (action.payload.isLoader !== undefined) {
+        last.isLoader = action.payload.isLoader;
+      }
+      if (action.payload.gemini !== undefined) {
+        last.gemini = action.payload.gemini;
+      }
     },
     popChat(state) {
       state.chats.pop();

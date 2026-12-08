@@ -1,5 +1,10 @@
 import { chatAction } from "./chat";
 import { userAction } from "./user";
+import { mcpAction } from "./mcp";
+import {
+  collectActiveGeminiTools,
+  executeMcpTool,
+} from "../mcp/mcpRuntime";
 
 const SERVER_ENDPOINT = process.env.REACT_APP_SERVER_ENDPOINT;
 
@@ -30,93 +35,367 @@ export const getRecentChat = () => {
   };
 };
 
-export const sendChatData = (useInput) => {
-  return (dispatch) => {
-    dispatch(chatAction.chatStart({ useInput: useInput }));
+async function postChatTurn({
+  query,
+  previousChat,
+  chatHistoryId,
+  mcpTools,
+  mcpServers,
+  approvalPolicy,
+  toolContinuation,
+}) {
+  const apiKey = process.env.REACT_APP_GEMINI_KEY;
+  const url = `${SERVER_ENDPOINT}/gemini/api/chat`;
 
-    const apiKey = process.env.REACT_APP_GEMINI_KEY;
+  const response = await fetch(url, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Api-Key": apiKey,
+    },
+    body: JSON.stringify({
+      userInput: query,
+      previousChat,
+      chatHistoryId,
+      mcpTools,
+      mcpServers,
+      approvalPolicy,
+      ...(toolContinuation ? { toolContinuation } : {}),
+    }),
+  });
 
-    const url = `${SERVER_ENDPOINT}/gemini/api/chat`;
+  if (!response.ok) {
+    const error = new Error(`Server Error: ${response.status}`);
+    error.statusCode = response.status;
+    throw error;
+  }
 
-    fetch(url, {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Api-Key": apiKey,
+  return response.json();
+}
+
+async function runToolTurnLoop({
+  dispatch,
+  getState,
+  query,
+  previousChat,
+  chatHistoryId,
+  initialContinuation,
+  approvalOverride,
+}) {
+  const mcpState = getState().mcp || { servers: [], approvalPolicy: "auto" };
+  const servers = mcpState.servers || [];
+  const approvalPolicy = approvalOverride || mcpState.approvalPolicy || "auto";
+  const { mcpTools, mcpServers } = collectActiveGeminiTools(servers);
+
+  let continuation = initialContinuation || null;
+
+  for (let round = 0; round < 6; round += 1) {
+    const data = await postChatTurn({
+      query,
+      previousChat,
+      chatHistoryId,
+      mcpTools,
+      mcpServers,
+      approvalPolicy,
+      toolContinuation: continuation,
+    });
+
+    if (!data?.requiresToolAction) {
+      return data;
+    }
+
+    const serverMap = new Map(servers.map((s) => [s.id, s]));
+    const priorTrace = Array.isArray(data.toolCalls) ? data.toolCalls : [];
+    const pendingCalls = Array.isArray(data.pendingCalls)
+      ? data.pendingCalls
+      : [];
+
+    if (approvalPolicy === "ask" && approvalOverride !== "auto") {
+      const approvalCards = [
+        ...priorTrace,
+        ...pendingCalls.map((c) => ({
+          ...c,
+          status: "approval",
+          output: "",
+        })),
+      ];
+      dispatch(
+        chatAction.updateLastChatTools({
+          toolCalls: approvalCards,
+          isLoader: "approval",
+        })
+      );
+      dispatch(
+        mcpAction.setPendingApproval({
+          query,
+          previousChat,
+          chatHistoryId,
+          pendingCalls,
+          continuation: data.continuation,
+          priorTrace,
+        })
+      );
+      return null;
+    }
+
+    // Show live running states for pending tool calls
+    const runningTrace = [
+      ...priorTrace,
+      ...pendingCalls.map((c) => ({
+        ...c,
+        status: "running",
+        output: "",
+      })),
+    ];
+    dispatch(chatAction.updateLastChatTools({ toolCalls: runningTrace }));
+
+    const responses = await Promise.all(
+      pendingCalls.map(async (call) => {
+        const srv = serverMap.get(call.serverId);
+        try {
+          const result = await executeMcpTool(
+            srv,
+            call.toolName,
+            call.args,
+            dispatch
+          );
+          return {
+            id: call.id,
+            fnName: call.fnName,
+            serverId: call.serverId,
+            serverName: call.serverName,
+            toolName: call.toolName,
+            args: call.args,
+            output: result.output,
+            error: result.isError ? result.output : "",
+            durationMs: result.durationMs,
+          };
+        } catch (err) {
+          return {
+            id: call.id,
+            fnName: call.fnName,
+            serverId: call.serverId,
+            serverName: call.serverName,
+            toolName: call.toolName,
+            args: call.args,
+            output: "",
+            error: err?.message || "MCP execution failed",
+            durationMs: 0,
+          };
+        }
+      })
+    );
+
+    const completedCards = [
+      ...priorTrace,
+      ...responses.map((r) => ({
+        ...r,
+        status: r.error ? "error" : "done",
+      })),
+    ];
+    dispatch(chatAction.updateLastChatTools({ toolCalls: completedCards }));
+
+    continuation = {
+      ...data.continuation,
+      responses,
+    };
+    // Clear one-time auto override after executing approved batch
+    approvalOverride = null;
+  }
+
+  throw new Error("Exceeded maximum MCP tool steps.");
+}
+
+function finalizeChatSuccess(dispatch, query, chatHistoryId, data) {
+  dispatch(
+    chatAction.previousChatHandler({
+      previousChat: [
+        { role: "user", parts: data.user },
+        { role: "model", parts: data.gemini },
+      ],
+    })
+  );
+  dispatch(chatAction.popChat());
+  dispatch(
+    chatAction.chatStart({
+      useInput: {
+        user: data.user,
+        gemini: data.gemini,
+        toolCalls: data.toolCalls || [],
+        isLoader: "no",
       },
-      body: JSON.stringify({
-        userInput: useInput.user,
+    })
+  );
+  if (!chatHistoryId || chatHistoryId.length < 2) {
+    dispatch(getRecentChat());
+  }
+  dispatch(chatAction.newChatHandler());
+  dispatch(
+    chatAction.chatHistoryIdHandler({ chatHistoryId: data.chatHistoryId })
+  );
+}
+
+function finalizeChatError(dispatch, userPrompt, err) {
+  const statusCode = err?.statusCode || 500;
+  dispatch(chatAction.popChat());
+  dispatch(
+    chatAction.chatStart({
+      useInput: {
+        user: userPrompt,
+        gemini:
+          statusCode === 429
+            ? "<span>Rate Limit Exceeded. Please wait for one hour before trying again or sign in to enjoy unlimited access for your questions. Thank you for your patience.</span>"
+            : "<span>Oops! Something went wrong on our end. Please refresh the page and try again. If the issue persists, please contact us for assistance.</span>",
+        isLoader: "no",
+      },
+    })
+  );
+  dispatch(chatAction.newChatHandler());
+}
+
+export const sendChatData = (useInput) => {
+  return async (dispatch, getState) => {
+    dispatch(mcpAction.setPendingApproval(null));
+    dispatch(chatAction.chatStart({ useInput }));
+
+    try {
+      const data = await runToolTurnLoop({
+        dispatch,
+        getState,
+        query: useInput.user,
         previousChat: useInput.previousChat,
         chatHistoryId: useInput.chatHistoryId,
-      }),
-    })
-      .then((response) => {
-        if (!response.ok) {
-          const statusCode = response.status;
-          const error = new Error(`Server Error: ${statusCode}`);
-          error.statusCode = statusCode;
-          throw error;
-        }
-
-        return response.json();
-      })
-      .then((data) => {
-        dispatch(
-          chatAction.previousChatHandler({
-            previousChat: [
-              { role: "user", parts: data.user },
-              { role: "model", parts: data.gemini },
-            ],
-          })
-        );
-        dispatch(chatAction.popChat());
-        dispatch(
-          chatAction.chatStart({
-            useInput: {
-              user: data.user,
-              gemini: data.gemini,
-              isLoader: "no",
-            },
-          })
-        );
-        if (useInput.chatHistoryId.length < 2) {
-          dispatch(getRecentChat());
-        }
-        dispatch(chatAction.newChatHandler());
-        dispatch(
-          chatAction.chatHistoryIdHandler({ chatHistoryId: data.chatHistoryId })
-        );
-      })
-      .catch((err) => {
-        const statusCode = err.statusCode || 500;
-
-        dispatch(chatAction.popChat());
-        if (statusCode === 429) {
-          dispatch(
-            chatAction.chatStart({
-              useInput: {
-                user: useInput.user,
-                gemini:
-                  "<span>Rate Limit Exceeded. Please wait for one hour before trying again or sign in to enjoy unlimited access for your questions. Thank you for your patience.</span>",
-                isLoader: "no",
-              },
-            })
-          );
-        } else {
-          dispatch(
-            chatAction.chatStart({
-              useInput: {
-                user: useInput.user,
-                gemini:
-                  "<span>Oops! Something went wrong on our end. Please refresh the page and try again. If the issue persists, please contact us for assistance.</span>",
-                isLoader: "no",
-              },
-            })
-          );
-        }
-        dispatch(chatAction.newChatHandler());
       });
+      if (!data) return; // Paused waiting for human approval
+      finalizeChatSuccess(dispatch, useInput.user, useInput.chatHistoryId, data);
+    } catch (err) {
+      finalizeChatError(dispatch, useInput.user, err);
+    }
+  };
+};
+
+export const resolvePendingMcpApproval = (approved) => {
+  return async (dispatch, getState) => {
+    const pending = getState().mcp?.pendingApproval;
+    if (!pending) return;
+
+    dispatch(mcpAction.setPendingApproval(null));
+    const servers = getState().mcp?.servers || [];
+    const serverMap = new Map(servers.map((s) => [s.id, s]));
+
+    if (!approved) {
+      const rejectedResponses = pending.pendingCalls.map((call) => ({
+        id: call.id,
+        fnName: call.fnName,
+        serverId: call.serverId,
+        serverName: call.serverName,
+        toolName: call.toolName,
+        args: call.args,
+        rejected: true,
+        output: "",
+        error: "Rejected by user.",
+        durationMs: 0,
+      }));
+
+      dispatch(
+        chatAction.updateLastChatTools({
+          isLoader: "yes",
+          toolCalls: [
+            ...(pending.priorTrace || []),
+            ...rejectedResponses.map((r) => ({ ...r, status: "rejected" })),
+          ],
+        })
+      );
+
+      try {
+        const data = await runToolTurnLoop({
+          dispatch,
+          getState,
+          query: pending.query,
+          previousChat: pending.previousChat,
+          chatHistoryId: pending.chatHistoryId,
+          initialContinuation: {
+            ...pending.continuation,
+            responses: rejectedResponses,
+          },
+          approvalOverride: "auto",
+        });
+        if (data) {
+          finalizeChatSuccess(dispatch, pending.query, pending.chatHistoryId, data);
+        }
+      } catch (err) {
+        finalizeChatError(dispatch, pending.query, err);
+      }
+      return;
+    }
+
+    dispatch(
+      chatAction.updateLastChatTools({
+        isLoader: "yes",
+        toolCalls: [
+          ...(pending.priorTrace || []),
+          ...pending.pendingCalls.map((c) => ({ ...c, status: "running" })),
+        ],
+      })
+    );
+
+    const responses = await Promise.all(
+      pending.pendingCalls.map(async (call) => {
+        const srv = serverMap.get(call.serverId);
+        try {
+          const result = await executeMcpTool(
+            srv,
+            call.toolName,
+            call.args,
+            dispatch
+          );
+          return {
+            id: call.id,
+            fnName: call.fnName,
+            serverId: call.serverId,
+            serverName: call.serverName,
+            toolName: call.toolName,
+            args: call.args,
+            output: result.output,
+            error: result.isError ? result.output : "",
+            durationMs: result.durationMs,
+          };
+        } catch (err) {
+          return {
+            id: call.id,
+            fnName: call.fnName,
+            serverId: call.serverId,
+            serverName: call.serverName,
+            toolName: call.toolName,
+            args: call.args,
+            output: "",
+            error: err?.message || "MCP execution failed",
+            durationMs: 0,
+          };
+        }
+      })
+    );
+
+    try {
+      const data = await runToolTurnLoop({
+        dispatch,
+        getState,
+        query: pending.query,
+        previousChat: pending.previousChat,
+        chatHistoryId: pending.chatHistoryId,
+        initialContinuation: {
+          ...pending.continuation,
+          responses,
+        },
+        approvalOverride: "auto",
+      });
+      if (data) {
+        finalizeChatSuccess(dispatch, pending.query, pending.chatHistoryId, data);
+      }
+    } catch (err) {
+      finalizeChatError(dispatch, pending.query, err);
+    }
   };
 };
 
@@ -150,16 +429,17 @@ export const getChat = (chatHistoryId) => {
           return {
             user: c.message.user,
             gemini: c.message.gemini,
+            toolCalls: c.message.toolCalls || [],
             id: c._id,
             isLoader: "no",
           };
         });
 
-        const chatHistoryId = data.chatHistory;
+        const nextHistoryId = data.chatHistory;
 
         dispatch(chatAction.replacePreviousChat({ previousChat }));
         dispatch(chatAction.replaceChat({ chats }));
-        dispatch(chatAction.chatHistoryIdHandler({ chatHistoryId }));
+        dispatch(chatAction.chatHistoryIdHandler({ chatHistoryId: nextHistoryId }));
         dispatch(chatAction.newChatHandler());
       })
       .catch((err) => {
