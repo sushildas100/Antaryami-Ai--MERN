@@ -1,14 +1,11 @@
 import { authAction } from "./auth";
 import { userAction } from "./user";
 import { chatAction } from "./chat";
-
-const SERVER_ENDPOINT = process.env.REACT_APP_SERVER_ENDPOINT;
+import { fetchBackend } from "../utils/backendFetch";
 
 export const loginHandler = () => {
   return (dispatch) => {
-    const url = `${SERVER_ENDPOINT}/api/auth/login`;
-
-    fetch(url, {
+    fetchBackend("/api/auth/login", {
       method: "GET",
       credentials: "include",
     })
@@ -43,9 +40,7 @@ export const loginHandler = () => {
 
 export const logoutHandler = () => {
   return (dispatch) => {
-    const url = `${SERVER_ENDPOINT}/api/auth/logout`;
-
-    fetch(url, {
+    fetchBackend("/api/auth/logout", {
       method: "GET",
       credentials: "include",
     })
@@ -82,9 +77,7 @@ export const logoutHandler = () => {
 
 export const refreshToken = () => {
   return (dispatch) => {
-    const url = `${SERVER_ENDPOINT}/api/auth/resetToken`;
-
-    fetch(url, {
+    fetchBackend("/api/auth/resetToken", {
       method: "GET",
       credentials: "include",
     })

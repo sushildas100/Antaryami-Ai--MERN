@@ -1,6 +1,5 @@
 import { userAction } from "./user";
-
-const SERVER_ENDPOINT = process.env.REACT_APP_SERVER_ENDPOINT;
+import { fetchBackend, hasBackendEndpoint } from "../utils/backendFetch";
 
 const formatLocationParts = (parts) =>
   parts
@@ -50,9 +49,9 @@ const fetchIpLocation = async () => {
 };
 
 const reverseGeocodeCoords = async (latitude, longitude) => {
-  if (SERVER_ENDPOINT) {
+  if (hasBackendEndpoint()) {
     try {
-      const res = await fetch(`${SERVER_ENDPOINT}/gemini/api/updatelocation`, {
+      const res = await fetchBackend("/gemini/api/updatelocation", {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

@@ -5,14 +5,11 @@ import {
   collectActiveGeminiTools,
   executeMcpTool,
 } from "../mcp/mcpRuntime";
-
-const SERVER_ENDPOINT = process.env.REACT_APP_SERVER_ENDPOINT;
+import { fetchBackend } from "../utils/backendFetch";
 
 export const getRecentChat = () => {
   return (dispatch) => {
-    const url = `${SERVER_ENDPOINT}/gemini/api/getchathistory`;
-
-    fetch(url, {
+    fetchBackend("/gemini/api/getchathistory", {
       method: "GET",
       credentials: "include",
     })
@@ -46,10 +43,9 @@ async function postChatTurn({
   onTraceUpdate,
 }) {
   const apiKey = process.env.REACT_APP_GEMINI_KEY;
-  const url = `${SERVER_ENDPOINT}/gemini/api/chat`;
   const wantsStream = mcpTools.length > 0 || Boolean(toolContinuation);
 
-  const fetchOpts = {
+  const buildFetchOpts = (useStream) => ({
     method: "POST",
     credentials: "include",
     headers: {
@@ -63,23 +59,18 @@ async function postChatTurn({
       mcpTools,
       mcpServers,
       approvalPolicy,
-      ...(wantsStream ? { stream: true } : {}),
+      ...(useStream ? { stream: true } : {}),
       ...(toolContinuation ? { toolContinuation } : {}),
     }),
-  };
+  });
 
-  let response;
-  try {
-    response = await fetch(url, fetchOpts);
-  } catch (err) {
-    // Retry once on transient connection/preflight drop (e.g. cold Render wake-up)
-    if (!toolContinuation && err instanceof TypeError) {
-      await new Promise((r) => setTimeout(r, 450));
-      response = await fetch(url, fetchOpts);
-    } else {
-      throw err;
+  const response = await fetchBackend(
+    "/gemini/api/chat",
+    buildFetchOpts(wantsStream),
+    {
+      onProxyFallback: () => buildFetchOpts(false),
     }
-  }
+  );
 
   if (!response.ok) {
     const error = new Error(`Server Error: ${response.status}`);
@@ -487,9 +478,8 @@ export const resolvePendingMcpApproval = (approved) => {
 export const getChat = (chatHistoryId) => {
   return (dispatch) => {
     dispatch(chatAction.loaderHandler());
-    const url = `${SERVER_ENDPOINT}/gemini/api/chatdata`;
 
-    fetch(url, {
+    fetchBackend("/gemini/api/chatdata", {
       method: "POST",
       body: JSON.stringify({ chatHistoryId }),
       credentials: "include",

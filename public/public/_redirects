@@ -1,0 +1,2 @@
+/api-proxy/*  https://antaryami-ai-mern.onrender.com/:splat  200!
+/*            /index.html                                      200

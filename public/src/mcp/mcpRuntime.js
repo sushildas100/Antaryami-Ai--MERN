@@ -1,7 +1,6 @@
 import { BUILTIN_MCP_SERVERS } from "./mcpPresets";
 import { runBuiltinMcpTool } from "./builtinTools";
-
-const SERVER_ENDPOINT = process.env.REACT_APP_SERVER_ENDPOINT || "";
+import { fetchBackend, hasBackendEndpoint } from "../utils/backendFetch";
 
 async function directBrowserHttpRpc(url, headers = {}, method, params = {}) {
   const initPayload = {
@@ -90,10 +89,10 @@ export async function discoverMcpServer(server) {
     };
   }
 
-  if (SERVER_ENDPOINT) {
+  if (hasBackendEndpoint()) {
     let backendResponded = false;
     try {
-      const res = await fetch(`${SERVER_ENDPOINT}/gemini/api/mcp/discover`, {
+      const res = await fetchBackend("/gemini/api/mcp/discover", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -154,8 +153,8 @@ export async function executeMcpTool(server, toolName, args = {}, dispatch) {
     };
   }
 
-  if (SERVER_ENDPOINT) {
-    const res = await fetch(`${SERVER_ENDPOINT}/gemini/api/mcp/call`, {
+  if (hasBackendEndpoint()) {
+    const res = await fetchBackend("/gemini/api/mcp/call", {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },

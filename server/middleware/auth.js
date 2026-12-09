@@ -19,7 +19,12 @@ export const authMiddleware = (req, res, next) => {
         next(err);
       });
   } else {
-    const ip = req.clientIp || req.ip || "unknown";
+    const rawNfIp = req.headers["x-nf-client-connection-ip"];
+    const ip =
+      (Array.isArray(rawNfIp) ? rawNfIp[0] : rawNfIp) ||
+      req.clientIp ||
+      req.ip ||
+      "unknown";
 
     user
       .findOne({ ip: ip })
