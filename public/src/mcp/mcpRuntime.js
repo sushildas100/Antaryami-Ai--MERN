@@ -91,6 +91,7 @@ export async function discoverMcpServer(server) {
   }
 
   if (SERVER_ENDPOINT) {
+    let backendResponded = false;
     try {
       const res = await fetch(`${SERVER_ENDPOINT}/gemini/api/mcp/discover`, {
         method: "POST",
@@ -98,16 +99,17 @@ export async function discoverMcpServer(server) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ server }),
       });
+      backendResponded = true;
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data?.message || `Discovery failed (${res.status})`);
       }
       return data;
     } catch (err) {
-      if (server.transport === "stdio") {
+      if (backendResponded || server.transport === "stdio") {
         throw err;
       }
-      // Fall through to direct browser HTTP attempt if CORS allows
+      // Only fall back to direct browser HTTP attempt when backend proxy itself is unreachable
     }
   }
 

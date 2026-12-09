@@ -656,6 +656,14 @@ export const postGemini = async (req, res, next) => {
   };
 
   if (mcpTools.length > 0 || toolContinuation) {
+    let keepAliveTimer = null;
+    const stopKeepAlive = () => {
+      if (keepAliveTimer) {
+        clearInterval(keepAliveTimer);
+        keepAliveTimer = null;
+      }
+    };
+
     const sendSse = (payload) => {
       if (!res.writableEnded) {
         res.write(`data: ${JSON.stringify(payload)}\n\n`);
@@ -668,6 +676,15 @@ export const postGemini = async (req, res, next) => {
       res.setHeader("Connection", "keep-alive");
       res.setHeader("X-Accel-Buffering", "no");
       res.flushHeaders?.();
+      if (!res.writableEnded) res.write(": connected\n\n");
+      keepAliveTimer = setInterval(() => {
+        if (!res.writableEnded) {
+          res.write(": ping\n\n");
+        } else {
+          stopKeepAlive();
+        }
+      }, 8000);
+      req.on("close", stopKeepAlive);
     }
 
     return runGeminiWithMcp({
@@ -683,6 +700,7 @@ export const postGemini = async (req, res, next) => {
         : null,
     })
       .then(async (mcpResult) => {
+        stopKeepAlive();
         if (!mcpResult.done) {
           const actionPayload = {
             requiresToolAction: true,
@@ -708,6 +726,7 @@ export const postGemini = async (req, res, next) => {
         return res.status(200).json(finalPayload);
       })
       .catch((err) => {
+        stopKeepAlive();
         if (wantsStream) {
           sendSse({
             type: "error",

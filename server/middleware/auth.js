@@ -33,10 +33,9 @@ export const authMiddleware = (req, res, next) => {
         const ip = req.clientIp;
         const url = `https://api.ipgeolocation.io/ipgeo?apiKey=${process.env.GEO_API_KEY}&ip=${ip}&fields=geo`;
 
-        return fetch(url)
-          .then((response) => {
-            return response.json();
-          })
+        return fetch(url, { signal: AbortSignal.timeout(4000) })
+          .then((response) => (response.ok ? response.json() : {}))
+          .catch(() => ({}))
           .then((data) => {
             let location;
 
