@@ -49,7 +49,7 @@ async function postChatTurn({
   const url = `${SERVER_ENDPOINT}/gemini/api/chat`;
   const wantsStream = mcpTools.length > 0 || Boolean(toolContinuation);
 
-  const response = await fetch(url, {
+  const fetchOpts = {
     method: "POST",
     credentials: "include",
     headers: {
@@ -66,7 +66,20 @@ async function postChatTurn({
       ...(wantsStream ? { stream: true } : {}),
       ...(toolContinuation ? { toolContinuation } : {}),
     }),
-  });
+  };
+
+  let response;
+  try {
+    response = await fetch(url, fetchOpts);
+  } catch (err) {
+    // Retry once on transient connection/preflight drop (e.g. cold Render wake-up)
+    if (!toolContinuation && err instanceof TypeError) {
+      await new Promise((r) => setTimeout(r, 450));
+      response = await fetch(url, fetchOpts);
+    } else {
+      throw err;
+    }
+  }
 
   if (!response.ok) {
     const error = new Error(`Server Error: ${response.status}`);

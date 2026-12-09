@@ -8,6 +8,7 @@ const MONGODB_URL = `mongodb+srv://kuddul0:7TY5Zs00ISBkJuuS@antaryami.cppb25o.mo
 const PORT_NO = 3030;
 
 const app = express();
+app.set("trust proxy", 1);
 
 function normalizeOrigin(raw = "") {
   return String(raw || "").trim().replace(/\/+$/, "");
@@ -18,6 +19,7 @@ const configuredOrigins = new Set(
     process.env.CLIENT_REDIRECT_URL,
     process.env.CORS_ALLOWED_ORIGINS,
     "https://antaryami-ai.netlify.app",
+    "https://www.antaryami-ai.netlify.app",
   ]
     .filter(Boolean)
     .flatMap((v) => String(v).split(","))
@@ -29,7 +31,9 @@ function isOriginAllowed(origin) {
   if (!origin) return true;
   const clean = normalizeOrigin(origin);
   if (configuredOrigins.has(clean)) return true;
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(clean)) return true;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(clean)) {
+    return true;
+  }
   if (/^https:\/\/([a-z0-9-]+--)?antaryami-ai\.netlify\.app$/i.test(clean)) {
     return true;
   }
@@ -46,6 +50,7 @@ const corsOptions = {
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "X-Api-Key", "Accept"],
   exposedHeaders: ["Content-Type", "Mcp-Session-Id"],
+  maxAge: 86400,
   optionsSuccessStatus: 200,
   credentials: true,
 };

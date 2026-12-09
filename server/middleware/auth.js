@@ -19,7 +19,7 @@ export const authMiddleware = (req, res, next) => {
         next(err);
       });
   } else {
-    const ip = req.clientIp;
+    const ip = req.clientIp || req.ip || "unknown";
 
     user
       .findOne({ ip: ip })
@@ -30,42 +30,42 @@ export const authMiddleware = (req, res, next) => {
           return next();
         }
 
-        const ip = req.clientIp;
-        const url = `https://api.ipgeolocation.io/ipgeo?apiKey=${process.env.GEO_API_KEY}&ip=${ip}&fields=geo`;
+        const geoKey = process.env.GEO_API_KEY;
+        const geoPromise =
+          geoKey && ip !== "unknown"
+            ? fetch(
+                `https://api.ipgeolocation.io/ipgeo?apiKey=${geoKey}&ip=${encodeURIComponent(
+                  ip
+                )}&fields=geo`,
+                { signal: AbortSignal.timeout(4000) }
+              )
+                .then((response) => (response.ok ? response.json() : {}))
+                .catch(() => ({}))
+            : Promise.resolve({});
 
-        return fetch(url, { signal: AbortSignal.timeout(4000) })
-          .then((response) => (response.ok ? response.json() : {}))
-          .catch(() => ({}))
-          .then((data) => {
-            let location;
+        return geoPromise.then((data) => {
+          const location = data?.city
+            ? `${data.city}, ${data.state_prov}, ${data.country_name}`
+            : ip;
 
-            if (data.city) {
-              location =
-                data.city + ", " + data.state_prov + ", " + data.country_name;
-            } else {
-              location = ip;
-            }
-            const newUser = new user({
-              ip: ip,
-              location: location,
+          // Atomic upsert prevents duplicate guest documents when fresh browser tabs fire concurrent requests
+          return user
+            .findOneAndUpdate(
+              { ip: ip },
+              { $setOnInsert: { ip: ip, location: location } },
+              { upsert: true, new: true }
+            )
+            .then((upsertedUser) => {
+              if (!upsertedUser) {
+                const error = new Error("User not found");
+                error.statusCode = 403;
+                throw error;
+              }
+              req.user = upsertedUser;
+              req.auth = "noauth";
+              return next();
             });
-
-            return newUser
-              .save()
-              .then((result) => {
-                return user.findOne({ ip: ip });
-              })
-              .then((userData) => {
-                if (!userData) {
-                  const error = new Error("User not found");
-                  error.statusCode = 403;
-                  throw error;
-                }
-                req.user = userData;
-                req.auth = "noauth";
-                return next();
-              });
-          });
+        });
       })
       .catch((err) => {
         if (!err.statusCode) {

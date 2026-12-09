@@ -156,20 +156,27 @@ function normalizeHistoryToV1Beta(history = []) {
   }));
 }
 
+export function buildMcpSystemInstruction(now = new Date()) {
+  const todayIso = now.toISOString().slice(0, 10);
+  return [
+    "You are Antaryami, created by Sushil Kumar Das.",
+    `Today's date is ${todayIso}.`,
+    "You have MCP tools attached. Be fast, decisive, accurate, and efficient:",
+    "1. Only invoke tools when live data, lookup verification, calculations, time/weather, notes, theme changes, Beep reactions, or external MCP services are genuinely needed.",
+    "2. CRITICAL ACCURACY RULE: Your internal pretraining memory is outdated for current officeholders, recent elections, recent events, sports results, and live facts after your knowledge cutoff. Whenever wikipedia_search or another tool returns Current Infobox Facts (such as 'incumbent', 'incumbent_since', 'officeholder', 'leader_name') or recent Search snippets, ALWAYS trust the live tool output over your prior memory—even if it contradicts who held office earlier.",
+    "3. When using wikipedia_search, issue ONE clear, direct search query (e.g., 'Chief Minister of Odisha' rather than chaining multiple redundant searches). Wikipedia returns live Infobox facts, ranked snippets, and extracts together in one call.",
+    "4. When multiple distinct facts are requested, invoke independent tool calls together in parallel in a single turn.",
+    "5. Give a clear, direct final answer as soon as you have the facts.",
+  ].join("\n");
+}
+
 async function callGeminiV1Beta({ apiKey, contents, declarations, useThinking = true }) {
   const payload = {
     contents,
     systemInstruction: {
       parts: [
         {
-          text: [
-            "You are Antaryami, created by Sushil Kumar Das.",
-            "You have MCP tools attached. Be fast, decisive, and efficient:",
-            "1. Only invoke tools when live data, lookup verification, calculations, time/weather, notes, theme changes, Beep reactions, or external MCP services are genuinely needed.",
-            "2. When using wikipedia_search, issue ONE clear, direct search query (e.g., 'Chief Minister of Odisha' rather than chaining multiple redundant searches). Wikipedia returns top extracts and search snippets together in one call.",
-            "3. When multiple distinct facts are requested, invoke independent tool calls together in parallel in a single turn.",
-            "4. Give a clear, direct final answer as soon as you have the facts.",
-          ].join("\n"),
+          text: buildMcpSystemInstruction(),
         },
       ],
     },

@@ -72,20 +72,170 @@ const WEATHER_CODES = {
   95: "Thunderstorm",
 };
 
+const KEY_INFOBOX_FIELDS = new Set([
+  "post",
+  "incumbent",
+  "incumbents",
+  "incumbent_since",
+  "acting",
+  "officeholder",
+  "leader_name",
+  "leader_name1",
+  "leader_title1",
+  "prime_minister",
+  "president",
+  "chief_minister",
+  "deputy",
+  "monarch",
+  "governor",
+  "chancellor",
+  "mayor",
+  "ceo",
+  "chairperson",
+  "director",
+  "winner",
+  "status",
+  "term_start",
+  "term_start1",
+  "appointed",
+  "capital",
+  "population_total",
+  "population_estimate",
+]);
+
+function cleanWikitextValue(raw = "") {
+  let s = String(raw || "")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<ref[^>]*\/>/gi, " ")
+    .replace(/<ref[\s\S]*?<\/ref>/gi, " ")
+    .replace(/<br\s*\/?>/gi, ", ");
+
+  // Convert common Wikipedia date/list templates cleanly before stripping nested templates
+  s = s.replace(
+    /\{\{\s*(?:start date(?: and age)?|end date(?: and age)?|as of)\s*\|\s*(\d{4})(?:\|(\d{1,2}))?(?:\|(\d{1,2}))?[^}]*\}\}/gi,
+    (_, y, m, d) => [d, m, y].filter(Boolean).join("/")
+  );
+  s = s.replace(
+    /\{\{\s*(?:nowrap|small|abbr|native name|lang\|[a-z-]+)\s*\|([^|{}]+)(?:\|[^}]*)?\}\}/gi,
+    "$1"
+  );
+  s = s.replace(
+    /\{\{\s*(?:plainlist|unbulleted list|ubl|hlist|flatlist)\s*\|([\s\S]*?)\}\}/gi,
+    "$1"
+  );
+
+  // Unwrap remaining balanced inner templates conservatively
+  for (let i = 0; i < 3; i += 1) {
+    s = s.replace(/\{\{[^{}]*\}\}/g, " ");
+  }
+
+  // Convert [[target|label]] -> label and [[target]] -> target
+  s = s
+    .replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, "$1")
+    .replace(/\[\[([^\]]+)\]\]/g, "$1")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/''+/g, "")
+    .replace(/\s*\*\s*/g, ", ")
+    .replace(/\s*,\s*,+/g, ", ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,;:]+|[\s,;]+$/g, "")
+    .trim();
+
+  return s;
+}
+
+function extractInfoboxFacts(wikitext = "") {
+  const src = String(wikitext || "");
+  const startMatch = /\{\{\s*Infobox\b/i.exec(src);
+  if (!startMatch) return [];
+
+  let depth = 0;
+  let endIdx = -1;
+  for (let i = startMatch.index; i < src.length - 1; i += 1) {
+    if (src[i] === "{" && src[i + 1] === "{") {
+      depth += 1;
+      i += 1;
+    } else if (src[i] === "}" && src[i + 1] === "}") {
+      depth -= 1;
+      i += 1;
+      if (depth === 0) {
+        endIdx = i + 1;
+        break;
+      }
+    }
+  }
+  const block = endIdx > startMatch.index ? src.slice(startMatch.index, endIdx) : src.slice(startMatch.index, startMatch.index + 3000);
+
+  // Extract top-level `| key = value` lines within depth=1 of the Infobox template
+  const facts = [];
+  let braceDepth = 0;
+  let bracketDepth = 0;
+  let currentKey = null;
+  let currentVal = [];
+
+  const flush = () => {
+    if (!currentKey) return;
+    const k = currentKey.toLowerCase();
+    if (KEY_INFOBOX_FIELDS.has(k)) {
+      const cleaned = cleanWikitextValue(currentVal.join(" "));
+      if (cleaned && cleaned.length <= 180) {
+        facts.push(`${k}: ${cleaned}`);
+      }
+    }
+    currentKey = null;
+    currentVal = [];
+  };
+
+  for (const line of block.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (braceDepth === 1 && bracketDepth === 0 && trimmed.startsWith("|")) {
+      const eqIdx = trimmed.indexOf("=");
+      if (eqIdx > 1) {
+        flush();
+        currentKey = trimmed.slice(1, eqIdx).trim();
+        currentVal = [trimmed.slice(eqIdx + 1).trim()];
+      } else if (currentKey) {
+        currentVal.push(trimmed);
+      }
+    } else if (currentKey) {
+      currentVal.push(trimmed);
+    }
+
+    for (let i = 0; i < line.length; i += 1) {
+      if (line[i] === "{" && line[i + 1] === "{") {
+        braceDepth += 1;
+        i += 1;
+      } else if (line[i] === "}" && line[i + 1] === "}") {
+        braceDepth = Math.max(0, braceDepth - 1);
+        i += 1;
+      } else if (line[i] === "[" && line[i + 1] === "[") {
+        bracketDepth += 1;
+        i += 1;
+      } else if (line[i] === "]" && line[i + 1] === "]") {
+        bracketDepth = Math.max(0, bracketDepth - 1);
+        i += 1;
+      }
+    }
+  }
+  flush();
+
+  return facts.slice(0, 8);
+}
+
 async function fastWikipediaSearch(query) {
   const q = String(query || "").trim();
   if (!q) throw new Error("Search query is required.");
 
-  const cacheKey = `wiki:${q.toLowerCase()}`;
+  const cacheKey = `wiki2:${q.toLowerCase()}`;
   const cached = getCached(cacheKey);
   if (cached) return cached;
 
-  // Single combined MediaWiki request: ranked snippets + intro extracts for top 2 articles
+  // Single combined MediaWiki request: live lead Infobox wikitext + intro extracts + ranked search snippets
   const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
     q
   )}&srlimit=4&srprop=snippet&generator=search&gsrsearch=${encodeURIComponent(
     q
-  )}&gsrlimit=2&prop=extracts&exintro=1&explaintext=1&exchars=1400&exlimit=2&redirects=1&format=json&origin=*`;
+  )}&gsrlimit=2&prop=extracts|revisions&exintro=1&explaintext=1&exchars=2200&exlimit=2&rvprop=content&rvsection=0&rvslots=main&redirects=1&format=json&origin=*`;
 
   const wikiRes = await fetch(wikiUrl, {
     headers: { "User-Agent": "Antaryami-MCP/2.0" },
@@ -106,6 +256,16 @@ async function fastWikipediaSearch(query) {
     return `No Wikipedia results found for "${q}".`;
   }
 
+  const infoboxSections = pages
+    .map((p) => {
+      const wikitext =
+        p?.revisions?.[0]?.slots?.main?.["*"] || p?.revisions?.[0]?.["*"] || "";
+      const facts = extractInfoboxFacts(wikitext);
+      if (facts.length === 0) return "";
+      return `## ${p.title} — Current Infobox Facts\n${facts.join("\n")}`;
+    })
+    .filter(Boolean);
+
   const extracts = pages
     .filter((p) => p?.extract)
     .map((p) => `## ${p.title}\n${String(p.extract).trim()}`);
@@ -115,8 +275,9 @@ async function fastWikipediaSearch(query) {
     .join("\n");
 
   const combined = [
-    extracts.join("\n\n"),
+    infoboxSections.join("\n\n"),
     snippets ? `Search snippets:\n${snippets}` : "",
+    extracts.join("\n\n"),
   ]
     .filter(Boolean)
     .join("\n\n");
